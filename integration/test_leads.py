@@ -63,7 +63,8 @@ class DeliveryTests(unittest.TestCase):
         self.service.deliver.assert_not_called()
 
     def test_quiz_crm_payload_has_no_invented_company(self):
-        payload = dict(self.payload, form_type='quiz', name='', company='')
+        payload = dict(self.payload, form_type='quiz', name='', company='',
+                       quiz={'1': '2', '2': 'ru', '3': 'short', '4': 'self', '5': 'manual', '6': 'none'})
         self.service.client.request = Mock(return_value=[{'id': 321, 'request_id': [payload['request_id']], 'merged': False}])
         validated = self.service.validate(payload)
         self.assertEqual(LeadService.deliver(self.service, validated)['lead_id'], 321)

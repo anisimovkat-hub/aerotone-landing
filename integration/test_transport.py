@@ -34,11 +34,14 @@ class TransportTests(unittest.TestCase):
             with sqlite3.connect(path) as db:
                 db.execute('CREATE TABLE requests (id TEXT PRIMARY KEY,fingerprint TEXT,state TEXT,created INTEGER,consent TEXT,receipt TEXT)')
                 db.execute('INSERT INTO requests VALUES (?,?,?,?,?,?)', ('old', 'hash', 'created', 123, 'v1', 'receipt'))
+            db.close()
             service = LeadService(path, 'example.amocrm.ru', 'test', 1, 'https://example.com', 'https://example.com/', 'v1', 1,
                                   status_id=2, field_map={'request_id': 2, 'ym_client_id': 3})
             with service.connect() as db:
                 self.assertEqual(db.execute('SELECT id,receipt FROM requests').fetchone(), ('old', 'receipt'))
                 self.assertTrue({'lead_id', 'export_json'} <= {r[1] for r in db.execute('PRAGMA table_info(requests)')})
+            with self.assertRaises(sqlite3.ProgrammingError):
+                db.execute('SELECT 1')
 
 
 class HTTPBoundaryTests(unittest.TestCase):
@@ -66,11 +69,13 @@ class HTTPBoundaryTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as error:
             self.call('OPTIONS', origin='https://outside.test')
         self.assertEqual(error.exception.code, 403)
+        error.exception.close()
 
     def test_rejects_foreign_origin_malformed_and_oversized_body_without_crm(self):
         for body, origin in [(b'{}', 'https://outside.test'), (b'not json', 'https://b2b.aerotone.ru'),
                              (b'x' * 24577, 'https://b2b.aerotone.ru')]:
-            with self.assertRaises(HTTPError): self.call('POST', body, origin)
+            with self.assertRaises(HTTPError) as error: self.call('POST', body, origin)
+            error.exception.close()
         self.service.deliver.assert_not_called()
 
     def test_acceptance_is_server_confirmed_and_no_cache(self):

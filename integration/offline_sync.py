@@ -160,6 +160,7 @@ class OfflineSync:
         except HTTPError as error:
             if error.code in (400, 401, 403, 422, 429):
                 state = 'rejected'
+            error.close()
         except Exception:
             pass
         with self.service.connect() as db:

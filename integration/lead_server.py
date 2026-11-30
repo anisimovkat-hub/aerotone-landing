@@ -10,6 +10,7 @@ import re
 import sqlite3
 import time
 import uuid
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
@@ -88,8 +89,14 @@ class LeadService:
                     db.execute('ALTER TABLE requests ADD COLUMN ' + name + ' ' + sql_type)
         os.chmod(database, 0o600)
 
+    @contextmanager
     def connect(self):
-        return sqlite3.connect(self.database, timeout=10)
+        connection = sqlite3.connect(self.database, timeout=10)
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
 
     def validate(self, data):
         if not isinstance(data, dict) or data.get('website'):
@@ -231,6 +238,7 @@ class LeadService:
         except HTTPError as error:
             if error.code in (400, 401, 403, 422, 429):
                 state = 'rejected'
+            error.close()
         except Exception:
             pass  # Deliberately exclude personal data and tokens from server logs.
         with self.connect() as db:
