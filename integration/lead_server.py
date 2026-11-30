@@ -79,6 +79,10 @@ class LeadService:
             if not isinstance(value, str) or len(value) > maximum:
                 raise ValueError('Invalid field')
             data[key] = value.strip()
+        preference = data.get('preferred_contact', '')
+        if preference not in ('', 'phone', 'email', 'messenger'):
+            raise ValueError('Invalid contact preference')
+        data['preferred_contact'] = preference
         form_type = data.get('form_type', 'main')
         if form_type not in ('main', 'quiz'):
             raise ValueError('Invalid form type')
@@ -122,7 +126,7 @@ class LeadService:
             contact_fields.append({'field_code': 'PHONE', 'values': [{'value': data['phone'], 'enum_code': 'WORK'}]})
         # A client-configured text area keeps the complete approved submission context.
         context = json.dumps({'trips': data.get('trips'), 'quiz': data.get('quiz'),
-                              'attribution': data.get('attribution'), 'consent_version': self.consent, 'form_type': data.get('form_type', 'main')}, ensure_ascii=False)
+                              'attribution': data.get('attribution'), 'consent_version': self.consent, 'form_type': data.get('form_type', 'main'), 'preferred_contact': data.get('preferred_contact', '')}, ensure_ascii=False)
         payload = [{
             'source_name': 'Аэротон — лендинг', 'source_uid': data['request_id'],
             'request_id': data['request_id'], 'pipeline_id': self.pipeline,

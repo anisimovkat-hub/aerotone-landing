@@ -154,10 +154,10 @@
       <h2 id="extra-title" class="h-big" data-r>Поможем с дополнительными <span class="hl">задачами в поездках</span></h2>
       <p class="lead" data-r>Организуем мероприятия, оформим визы и поможем с личными поездками команды.</p>
       <div class="extra-grid" data-r>
-        <article><h3>Concierge</h3><p>Индивидуальный сервис для руководителей и VIP-сотрудников.</p></article>
-        <article><h3>Мероприятия</h3><p>Конференции, корпоративные события, деловые и поощрительные поездки.</p></article>
-        <article><h3>Визы и миграционные вопросы</h3><p>Сопровождение при подготовке документов и организации поездок.</p></article>
-        <article><h3>Личные поездки</h3><p>Специальные условия и скидки для сотрудников корпоративных клиентов.</p></article>
+        <article><h3><span class="extra-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m3 7 4 3 5-6 5 6 4-3-2 12H5Z"/><path d="M7 22h10"/></svg></span><span>Concierge</span></h3><p>Сервис для руководителей и VIP.</p></article>
+        <article><h3><span class="extra-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4m8-4v4M4 10h16m-12 5h2m4 0h2"/></svg></span><span>Мероприятия</span></h3><p>Конференции и корпоративы.</p></article>
+        <article><h3><span class="extra-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="5" y="3" width="14" height="18" rx="3"/><circle cx="12" cy="10" r="3"/><path d="M9 10h6m-3-3v6m-3 4h6"/></svg></span><span>Визовая поддержка</span></h3><p>Визы и документы для поездок.</p></article>
+        <article><h3><span class="extra-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="14" rx="3"/><path d="M8 10v8m8-8v8"/></svg></span><span>Личные поездки</span></h3><p>Поездки команды со скидками.</p></article>
       </div>
     </section>
 
@@ -198,7 +198,7 @@
         </article>
         <article class="card c-e" data-r style="--d:.16s">
           <span class="card-ico slot" aria-hidden="true"><img src="assets/icons/control.png" alt=""><i>📊</i></span>
-          <h3>Расходы по правилам</h3>
+          <h3>Расходы по вашим правилам</h3>
           <p>Лимиты, грейды, права пользователей и маршруты согласования — по правилам компании.</p>
           <div class="ill-rules" aria-hidden="true">
             <span class="rt">Правила компании</span>
@@ -327,11 +327,10 @@
             <div class="opts"><button type="button" data-v="none">Нет, каждый решает сам</button><button type="button" data-v="manual">Есть, но проверяем вручную</button><button type="button" data-v="auto">Есть, и они работают автоматически</button></div>
           </div>
           <div class="qresult" hidden aria-live="polite">
-            <p class="qr-lead">Что обсудить на демо</p>
-            <p class="qr-ctx"></p>
-            <p class="qr-verdict"></p>
+            <p class="qr-lead" id="quiz-result-title">Для вашей компании</p>
+            <ul class="qr-points" aria-labelledby="quiz-result-title"></ul>
             <div class="qr-cta">
-              <button class="btn" type="button" data-quiz-open aria-expanded="false" aria-controls="quiz-lead-form">Получить персональное предложение <svg class="arr" viewBox="0 0 24 12" aria-hidden="true"><path d="M0 6h22M17 1l5 5-5 5"/></svg></button>
+              <button class="btn" type="button" data-quiz-open aria-expanded="false" aria-controls="quiz-lead-form">Автоматизировать командировки <svg class="arr" viewBox="0 0 24 12" aria-hidden="true"><path d="M0 6h22M17 1l5 5-5 5"/></svg></button>
             </div>
             <form id="quiz-lead-form" data-lead-form="quiz" method="post" hidden>
               <fieldset disabled>
@@ -347,7 +346,6 @@
               <p class="form-status" role="status" aria-live="polite"></p>
             </form>
             <button class="quiz-reset" type="button" data-qreset>Пройти заново</button>
-            <p class="qr-note">Экономию можно оценить после анализа реальных поездок, текущих расходов и сервисных сборов.</p>
           </div>
           <button class="qback" type="button" hidden>← Назад</button>
         </div>
@@ -420,11 +418,19 @@
           <fieldset disabled>
             <legend class="sr">Данные для обратной связи</legend>
             <div class="fields">
-              <label>Имя<input name="name" autocomplete="name" required maxlength="100" pattern=".*\S.*" placeholder="Александр" class="ym-disable-keys"></label>
+              <label>Имя<input name="name" autocomplete="name" required maxlength="100" pattern=".*\S.*" placeholder="Как вас зовут?" class="ym-disable-keys"></label>
               <label>Компания<input name="company" autocomplete="organization" required maxlength="160" pattern=".*\S.*" placeholder="Название компании" class="ym-disable-keys"></label>
               <label>Рабочая почта<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="name@example.com" class="ym-disable-keys"></label>
               <label>Телефон<input name="phone" type="tel" autocomplete="tel" required maxlength="30" placeholder="+7" class="ym-disable-keys"></label>
 
+            </div>
+            <div class="contact-pref" role="group" aria-labelledby="contact-pref-title">
+              <p id="contact-pref-title">Как удобнее связаться? <span>Необязательно</span></p>
+              <div class="contact-pref-options">
+                <label><input class="ym-disable-keys" type="radio" name="preferred_contact" value="phone"><span>Телефон</span></label>
+                <label><input class="ym-disable-keys" type="radio" name="preferred_contact" value="email"><span>Email</span></label>
+                <label><input class="ym-disable-keys" type="radio" name="preferred_contact" value="messenger"><span>Мессенджер</span></label>
+              </div>
             </div>
             <input name="website" class="ym-disable-keys sr" tabindex="-1" autocomplete="off" aria-hidden="true">
             <div class="agreement"><input id="agree" type="checkbox" name="consent" required aria-labelledby="agree-text" class="ym-disable-keys"><label id="agree-text" for="agree">Согласен на <a href="privacy.html#consent" target="_blank" rel="noopener">обработку персональных данных</a></label></div>
