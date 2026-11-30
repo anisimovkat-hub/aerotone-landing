@@ -64,7 +64,7 @@ class ReleaseTests(unittest.TestCase):
     def test_favicon_files_use_real_image_formats(self):
         root = Path(__file__).resolve().parents[1]
         png = (root / 'favicon-32.png').read_bytes()
-        self.assertEqual(png[:8], b'\\x89PNG\\r\\n\\x1a\\n')
+        self.assertEqual(png[:8], bytes.fromhex('89504e470d0a1a0a'))
         self.assertEqual(struct.unpack('>II', png[16:24]), (32, 32))
         touch = (root / 'apple-touch-icon.png').read_bytes()
         self.assertEqual(struct.unpack('>II', touch[16:24]), (180, 180))
