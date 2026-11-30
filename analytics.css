@@ -1,0 +1,6 @@
+.cookie { display: grid; gap: 10px; width: min(440px, calc(100% - 32px)); }
+.cookie[hidden] { display: none; }
+.cookie-btns { display: flex; gap: 8px; }
+.cookie-btns .btn { flex: 1; min-height: 40px; padding: 8px 12px; }
+.cookie-settings { border: 0; padding: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: underline; }
+@media(max-width: 600px) { .cookie { bottom: 84px; padding: 12px 14px; font-size: 12px; } }

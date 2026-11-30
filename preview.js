@@ -59,18 +59,7 @@ if (sticky && hero && request && 'IntersectionObserver' in window) {
   new IntersectionObserver(([e]) => { formVisible = e.isIntersecting; upd(); }, { threshold: 0.15 }).observe(request);
 }
 
-// Cookie: выбор хранится только в браузере посетителя. Аналитику подключать лишь при выборе «Принять».
-const cookie = document.querySelector('.cookie');
-if (cookie) {
-  let saved = null;
-  try { saved = localStorage.getItem('aerotone-cookie'); } catch (e) { saved = null; }
-  if (!saved) cookie.hidden = false;
-  cookie.querySelectorAll('[data-cookie]').forEach((b) => b.addEventListener('click', () => {
-    try { localStorage.setItem('aerotone-cookie', b.dataset.cookie); } catch (e) { /* без хранилища просто закрываем */ }
-    cookie.hidden = true;
-    // Здесь подключается счётчик аналитики после согласования текста с юристом.
-  }));
-}
+// Analytics consent is managed by analytics.js.
 
 // ===== Мессенджеры: заполнить, когда клиент подтвердит контакты. Пустое значение = кнопка скрыта. =====
 const CONTACTS = {
@@ -106,6 +95,7 @@ const CONTACTS = {
     leadForm.querySelector('[name="email"]').focus();
   });
   let current = 1;
+  let quizStarted = false;
   function show(step) {
     current = step;
     steps.forEach((item) => { item.hidden = Number(item.dataset.q) !== step; });
@@ -116,6 +106,7 @@ const CONTACTS = {
   }
   function finish() {
     show('done');
+    if (typeof window.aerotoneTrack === 'function') window.aerotoneTrack('quiz_complete');
     const themes = ['Онлайн-бронирование и работа через менеджера'];
     if (answers[5] !== 'edo') themes.push('ЭДО и интеграция с 1С');
     if (answers[6] !== 'auto') themes.push('Лимиты и согласование поездок');
@@ -129,11 +120,16 @@ const CONTACTS = {
   box.addEventListener('click', (event) => {
     const button = event.target.closest('.opts button');
     if (button) {
+      if (!quizStarted) {
+        quizStarted = true;
+        if (typeof window.aerotoneTrack === 'function') window.aerotoneTrack('quiz_start');
+      }
       answers[current] = button.dataset.v;
       if (current < steps.length) show(current + 1); else finish();
     }
     if (event.target.closest('.qback')) show(current - 1);
     if (event.target.closest('[data-qreset]')) {
+      quizStarted = false;
       Object.keys(answers).forEach((key) => delete answers[key]);
       document.querySelectorAll('[data-lead-form]').forEach((form) => delete form.dataset.quiz);
       leadForm.hidden = true;

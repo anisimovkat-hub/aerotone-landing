@@ -90,7 +90,7 @@
         // The analytics owner enables this callback only after valid analytics consent.
         if (!reported.has(attempt.id) && typeof window.aerotoneLeadConfirmed === 'function') {
           reported.add(attempt.id);
-          try { window.aerotoneLeadConfirmed({ goal: 'lead_submit_success' }); } catch (_) { /* The lead remains accepted. */ }
+          try { window.aerotoneLeadConfirmed({ goal: 'lead_submit_success', formType: form.dataset.leadForm }); } catch (_) { /* The lead remains accepted. */ }
         }
         form.reset();
         attempt = null;

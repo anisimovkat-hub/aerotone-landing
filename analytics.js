@@ -1,0 +1,132 @@
+// No network requests until a valid counter ID and explicit analytics consent exist.
+(() => {
+  'use strict';
+  const id = String((window.AEROTONE_LEADS || {}).metrikaId || '');
+  const allowedHost = location.hostname === 'b2b.aerotone.ru';
+  const available = allowedHost && /^[1-9][0-9]{3,11}$/.test(id);
+  const key = 'aerotone-analytics-v1';
+  const banner = document.querySelector('.cookie');
+  let consent = false;
+  let active = false;
+  let ready = false;
+  let choice = null;
+  try { choice = localStorage.getItem(key); } catch (_) { /* Keep an in-memory choice. */ }
+
+  const goals = new Set([
+    'demo_cta_click', 'phone_click', 'email_click', 'form_start',
+    'quiz_start', 'quiz_complete', 'quiz_form_open',
+    'lead_submit_success', 'lead_main_success', 'lead_quiz_success',
+  ]);
+
+  function pageURL() {
+    // Only campaign parameters are retained. Never send arbitrary query strings or fragments.
+    const out = new URL(location.origin + location.pathname);
+    const query = new URLSearchParams(location.search);
+    for (const name of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'yclid']) {
+      const value = query.get(name);
+      if (name === 'yclid') {
+        if (value && /^[0-9]{1,200}$/.test(value)) out.searchParams.set(name, value);
+        continue;
+      }
+      if (!value || value.length > 200 || /@|%40|(?:\+?\d[\s()-]*){7,}/i.test(value)) continue;
+      out.searchParams.set(name, value);
+    }
+    return out.href;
+  }
+
+  function start() {
+    if (!available || !consent || active) return;
+    if (typeof window.ym !== 'function') {
+      window.ym = function () { (window.ym.a = window.ym.a || []).push(arguments); };
+      window.ym.l = Date.now();
+    }
+    if (!ready) {
+      if (!document.querySelector('script[data-aerotone-metrika]')) {
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://mc.yandex.ru/metrika/tag.js';
+        script.dataset.aerotoneMetrika = 'true';
+        script.onload = () => { ready = true; start(); };
+        script.onerror = () => script.remove();
+        document.head.appendChild(script);
+      }
+      return;
+    }
+    window.ym(Number(id), 'init', {
+      defer: true, clickmap: false, trackLinks: false, webvisor: false,
+      accurateTrackBounce: true, trackHash: false, disableYtm: true,
+    });
+    // Explicit pageview prevents raw URL/referrer values being used for the initial hit.
+    let referer = location.origin + '/';
+    try {
+      const source = new URL(document.referrer);
+      if (source.protocol === 'https:' || source.protocol === 'http:') referer = source.origin + '/';
+    } catch (_) { /* A nonempty safe fallback prevents the library from using the raw referrer. */ }
+    window.ym(Number(id), 'hit', pageURL(), { referer, title: 'Аэротон — командировки для бизнеса' });
+    active = true;
+  }
+
+  function removeCookies() {
+    for (const cookie of document.cookie.split(';')) {
+      const name = cookie.split('=')[0].trim();
+      if (!/^_ym_/.test(name)) continue;
+      for (const domain of ['', '; domain=b2b.aerotone.ru', '; domain=.aerotone.ru']) {
+        document.cookie = name + '=; Max-Age=0; path=/' + domain + '; SameSite=Lax; Secure';
+      }
+    }
+  }
+
+  function choose(value) {
+    consent = value === 'accepted';
+    try { localStorage.setItem(key, value); } catch (_) { /* Choice still applies for this page. */ }
+    if (consent) start();
+    else {
+      if (active && typeof window.ym === 'function') window.ym(Number(id), 'destruct');
+      active = false;
+      removeCookies();
+    }
+    if (banner) banner.hidden = true;
+  }
+
+  window.aerotoneTrack = function (name) {
+    if (!active || !consent || !goals.has(name) || typeof window.ym !== 'function') return;
+    // No field values, quiz answers, request IDs or contact details are attached.
+    window.ym(Number(id), 'reachGoal', name);
+  };
+  window.aerotoneLeadConfirmed = function (event) {
+    if (!event || event.goal !== 'lead_submit_success') return;
+    window.aerotoneTrack('lead_submit_success');
+    if (event.formType === 'main') window.aerotoneTrack('lead_main_success');
+    if (event.formType === 'quiz') window.aerotoneTrack('lead_quiz_success');
+  };
+
+  const startedForms = new WeakSet();
+  document.addEventListener('input', (event) => {
+    const field = event.target;
+    const form = field.closest('[data-lead-form]');
+    if (!form || !['name', 'company', 'phone', 'email'].includes(field.name) || !field.value.trim()) return;
+    if (active && !startedForms.has(form)) {
+      startedForms.add(form);
+      window.aerotoneTrack('form_start');
+    }
+  });
+
+  document.addEventListener('click', (event) => {
+    const control = event.target.closest('[data-cookie], [data-cookie-settings], a[href], [data-quiz-open]');
+    if (!control) return;
+    if (control.hasAttribute('data-cookie-settings')) {
+      if (banner) { banner.hidden = false; banner.querySelector('button').focus(); }
+      return;
+    }
+    if (control.dataset.cookie) { choose(control.dataset.cookie); return; }
+    if (control.hasAttribute('data-quiz-open')) { window.aerotoneTrack('quiz_form_open'); return; }
+    const href = control.getAttribute('href') || '';
+    if (href.startsWith('tel:')) window.aerotoneTrack('phone_click');
+    else if (href.startsWith('mailto:')) window.aerotoneTrack('email_click');
+    else if (href === '#request') window.aerotoneTrack('demo_cta_click');
+  });
+
+  // The old “OK” banner value is deliberately not treated as analytics consent.
+  if (choice === 'accepted') { consent = true; start(); }
+  if (banner) banner.hidden = choice === 'accepted' || choice === 'declined';
+})();

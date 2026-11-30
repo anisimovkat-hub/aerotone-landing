@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC_FILES = ('index.html', 'privacy.html', 'styles.css', 'preview.js', 'lead-form.js', 'robots.txt')
+PUBLIC_FILES = ('index.html', 'privacy.html', 'styles.css', 'preview.js', 'lead-form.js', 'analytics.js', 'analytics.css', 'robots.txt')
 
 
 def site_origin(value):
