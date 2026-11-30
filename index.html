@@ -8,6 +8,7 @@
   <title>Аэротон — командировки для бизнеса</title>
   <link rel="stylesheet" href="styles.css">
   <script src="lead-config.js" defer></script>
+  <script src="analytics.js" defer></script>
   <script src="lead-form.js" defer></script>
   <script src="preview.js" defer></script>
 </head>
@@ -336,11 +337,11 @@
               <fieldset disabled>
                 <legend class="sr">Контакты для персонального предложения</legend>
                 <div class="fields">
-                  <label>Рабочая почта<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="name@example.com"></label>
-                  <label>Телефон<input name="phone" type="tel" autocomplete="tel" required maxlength="30" placeholder="+7"></label>
+                  <label>Рабочая почта<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="name@example.com" class="ym-disable-keys"></label>
+                  <label>Телефон<input name="phone" type="tel" autocomplete="tel" required maxlength="30" placeholder="+7" class="ym-disable-keys"></label>
                 </div>
-                <input name="website" class="sr" tabindex="-1" autocomplete="off" aria-hidden="true">
-                <div class="agreement"><input id="quiz-agree" type="checkbox" name="consent" required aria-labelledby="quiz-agree-text"><label id="quiz-agree-text" for="quiz-agree">Согласен на <a href="privacy.html#consent" target="_blank" rel="noopener">обработку персональных данных</a></label></div>
+                <input name="website" class="ym-disable-keys sr" tabindex="-1" autocomplete="off" aria-hidden="true">
+                <div class="agreement"><input id="quiz-agree" type="checkbox" name="consent" required aria-labelledby="quiz-agree-text" class="ym-disable-keys"><label id="quiz-agree-text" for="quiz-agree">Согласен на <a href="privacy.html#consent" target="_blank" rel="noopener">обработку персональных данных</a></label></div>
                 <button class="btn btn-block" type="submit">Получить предложение</button>
               </fieldset>
               <p class="form-status" role="status" aria-live="polite"></p>
@@ -419,14 +420,14 @@
           <fieldset disabled>
             <legend class="sr">Данные для обратной связи</legend>
             <div class="fields">
-              <label>Имя<input name="name" autocomplete="name" required maxlength="100" pattern=".*\S.*" placeholder="Александр"></label>
-              <label>Компания<input name="company" autocomplete="organization" required maxlength="160" pattern=".*\S.*" placeholder="Название компании"></label>
-              <label>Рабочая почта<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="name@example.com"></label>
-              <label>Телефон<input name="phone" type="tel" autocomplete="tel" required maxlength="30" placeholder="+7"></label>
+              <label>Имя<input name="name" autocomplete="name" required maxlength="100" pattern=".*\S.*" placeholder="Александр" class="ym-disable-keys"></label>
+              <label>Компания<input name="company" autocomplete="organization" required maxlength="160" pattern=".*\S.*" placeholder="Название компании" class="ym-disable-keys"></label>
+              <label>Рабочая почта<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="name@example.com" class="ym-disable-keys"></label>
+              <label>Телефон<input name="phone" type="tel" autocomplete="tel" required maxlength="30" placeholder="+7" class="ym-disable-keys"></label>
 
             </div>
-            <input name="website" class="sr" tabindex="-1" autocomplete="off" aria-hidden="true">
-            <div class="agreement"><input id="agree" type="checkbox" name="consent" required aria-labelledby="agree-text"><label id="agree-text" for="agree">Согласен на <a href="privacy.html#consent" target="_blank" rel="noopener">обработку персональных данных</a></label></div>
+            <input name="website" class="ym-disable-keys sr" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <div class="agreement"><input id="agree" type="checkbox" name="consent" required aria-labelledby="agree-text" class="ym-disable-keys"><label id="agree-text" for="agree">Согласен на <a href="privacy.html#consent" target="_blank" rel="noopener">обработку персональных данных</a></label></div>
             <button class="btn btn-block" type="submit">Оставить заявку <svg class="arr" viewBox="0 0 24 12" aria-hidden="true"><path d="M0 6h22M17 1l5 5-5 5"/></svg></button>
           </fieldset>
           <p class="form-status" role="status" aria-live="polite"></p>
@@ -454,6 +455,7 @@
         <a href="https://ru.aerotone.ru/company/requisites">Реквизиты компании</a>
         <a href="privacy.html#consent">Согласие на обработку данных</a>
         <a href="https://ru.aerotone.ru/cookie_consent">Использование cookie</a>
+        <button class="textlink" type="button" data-analytics-settings>Настройки аналитики</button>
       </div>
     </div>
     <div class="wrap f-legal">
@@ -463,8 +465,11 @@
   </footer>
 
   <div class="cookie" role="region" aria-label="Использование cookie" hidden>
-    <p>Используем cookie, чтобы сайт становился удобнее. <a href="privacy.html#cookies">Подробнее</a></p>
-    <button class="btn btn-sm" type="button" data-cookie="ok">Понятно</button>
+    <p>Разрешить Яндекс Метрику и запись действий Вебвизором? <a href="privacy.html#cookies">Подробнее</a></p>
+    <div class="cookie-btns">
+      <button class="btn btn-sm" type="button" data-analytics-choice="accepted">Принять</button>
+      <button class="btn btn-sm btn-ghost" type="button" data-analytics-choice="declined">Отклонить</button>
+    </div>
   </div>
 
   <a class="sticky-cta" href="#request" hidden>Получить демо</a>
