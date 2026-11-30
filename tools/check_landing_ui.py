@@ -34,6 +34,8 @@ try:
             page.goto('http://127.0.0.1:' + str(httpd.server_port) + '/', wait_until='networkidle')
             page.evaluate('document.fonts.ready')
             assert page.locator('meta[name="robots"]').get_attribute('content') == 'noindex, nofollow'
+            assert page.locator('.cookie,[data-analytics-choice],[data-analytics-settings]').count() == 0
+            assert page.locator('[data-analytics-toggle]').count() == 1
             assert page.locator('.extra-grid article').count() == 4
             assert page.locator('.extra-icon svg').count() == 4
             assert page.locator('.extra-grid h3').filter(has_text='Визовая поддержка').count() == 1

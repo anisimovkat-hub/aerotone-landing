@@ -6,99 +6,93 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const analytics = fs.readFileSync(path.join(root, 'analytics.js'), 'utf8');
 
-function page(saved, { hostname = 'b2b.aerotone.ru', blockedStorage = false, readOnlyStorage = false, oldAck = false, session = new Map() } = {}) {
-  const handlers = {};
-  const scripts = [];
+function page(saved, { hostname = 'b2b.aerotone.ru', protocol = 'https:', counter = '114786604', blockedStorage = false, session = new Map(), oldAck = false } = {}) {
+  const handlers = {}, scripts = [], events = [];
   const storage = new Map(saved ? [['aerotone-analytics-v1', saved]] : []);
-  let writeBlocked = blockedStorage || readOnlyStorage;
   if (oldAck) storage.set('aerotone-cookie', 'ok');
-  const accept = { dataset: { analyticsChoice: 'accepted' }, addEventListener: (_, f) => handlers.accept = f, focus() {} };
-  const reject = { dataset: { analyticsChoice: 'declined' }, addEventListener: (_, f) => handlers.reject = f };
-  const settings = { addEventListener: (_, f) => handlers.settings = f };
-  const notice = { hidden: true, querySelectorAll: () => [accept, reject], querySelector: () => accept };
-  let reloaded = false;
-  const window = { dispatchEvent() {}, AEROTONE_LEADS: { metrikaId: '114786604' } };
-  const context = {
-    Event, window, location: { protocol: 'https:', hostname, reload() { reloaded = true; } },
+  let writeBlocked = blockedStorage;
+  const button = { hidden: false, textContent: '', attrs: {}, setAttribute(k,v) { this.attrs[k]=v; }, addEventListener: (_,fn) => handlers.toggle=fn };
+  const window = { AEROTONE_LEADS: { metrikaId: counter }, dispatchEvent: e => events.push(e.type) };
+  vm.runInNewContext(analytics, {
+    window, Event: class { constructor(type) { this.type=type; } }, location: { protocol, hostname },
     localStorage: {
-      getItem(k) { if (blockedStorage) throw Error('blocked'); return storage.get(k) || null; },
-      setItem(k, v) { if (writeBlocked) throw Error('blocked'); storage.set(k, v); },
+      getItem(k) { if (blockedStorage) throw Error('blocked'); return storage.get(k)||null; },
+      setItem(k,v) { if (writeBlocked) throw Error('blocked'); storage.set(k,v); },
       removeItem(k) { if (writeBlocked) throw Error('blocked'); storage.delete(k); },
     },
-    sessionStorage: { getItem: k => session.get(k) || null, setItem: (k,v) => session.set(k,v), removeItem: k => session.delete(k) },
-    document: { querySelector: () => notice, querySelectorAll: () => [settings], createElement: () => ({}), head: { appendChild: s => scripts.push(s) } },
-  };
-  vm.runInNewContext(analytics, context);
-  const calls = () => Array.from(window.ym?.a || [], a => Array.from(a));
-  return { window, handlers, scripts, storage, notice, calls, blockWrites() { writeBlocked = true; }, reloaded: () => reloaded };
+    sessionStorage: { getItem:k=>session.get(k)||null, setItem:(k,v)=>session.set(k,v), removeItem:k=>session.delete(k) },
+    document: { querySelectorAll:()=>[button], createElement:()=>({}), head:{appendChild:s=>scripts.push(s)} },
+  });
+  const calls=()=>Array.from(window.ym?.a||[],a=>Array.from(a));
+  return {window,handlers,scripts,storage,button,events,calls,blockWrites(){writeBlocked=true;}};
 }
 
-test('no tracking before explicit consent, including old acknowledgment', () => {
-  const p = page(null, { oldAck: true });
-  assert.equal(p.scripts.length, 0);
-  p.window.aerotoneLeadConfirmed({ goal: 'lead_submit_success' });
-  assert.equal(p.calls().length, 0);
-  assert.equal(p.notice.hidden, false);
-  p.handlers.reject();
-  assert.equal(p.scripts.length, 0);
-  assert.equal(p.storage.get('aerotone-analytics-v1'), 'declined');
+test('immediate launch without a banner or fabricated consent', () => {
+  for (const options of [{}, {oldAck:true}, {blockedStorage:true}]) {
+    const p=page(null,options);
+    assert.equal(p.scripts.length,1);
+    assert.equal(p.calls()[0][0],114786604);
+    assert.equal(p.calls()[0][1],'init');
+    assert.equal(p.calls()[0][2].webvisor,true);
+    assert.equal(p.storage.get('aerotone-analytics-v1'),undefined);
+    assert.equal(p.window.aerotoneAnalyticsState().state,'enabled');
+  }
 });
 
-test('acceptance starts Webvisor once; only approved event name and no PII', () => {
-  const p = page();
-  p.handlers.accept();
-  p.handlers.accept();
-  assert.equal(p.scripts.length, 1);
-  assert.equal(p.calls()[0][0], 114786604);
-  assert.equal(p.calls()[0][2].webvisor, true);
-  p.window.aerotoneLeadConfirmed({ goal: 'click', email: 'not-sent@example.org' });
-  p.window.aerotoneLeadConfirmed({ goal: 'lead_submit_success', email: 'not-sent@example.org', request_id: 'not-sent' });
-  assert.deepEqual(p.calls().at(-1), [114786604, 'reachGoal', 'lead_submit_success']);
-  assert.equal(p.calls().length, 2);
+test('previous refusals are respected, with explicit re-enabling', () => {
+  const p=page('declined');
+  assert.equal(p.scripts.length,0);
+  assert.equal(p.window.aerotoneAnalyticsState().state,'disabled');
+  assert.equal(p.button.textContent,'Включить аналитику');
+  p.window.aerotoneLeadConfirmed({goal:'lead_submit_success'});
+  assert.equal(p.calls().length,0);
+  p.handlers.toggle();
+  assert.equal(p.scripts.length,1);
+  assert.equal(p.storage.get('aerotone-analytics-v1'),undefined);
+  assert.equal(p.window.aerotoneAnalyticsState().state,'enabled');
+});
+
+test('only production HTTPS and the configured counter can start', () => {
+  for (const options of [{hostname:'anisimovkat-hub.github.io'}, {hostname:'localhost'}, {protocol:'http:'}, {counter:'109402202'}, {counter:''}]) {
+    const p=page(null,options);
+    assert.equal(p.scripts.length,0);
+    assert.equal(p.window.aerotoneAnalyticsState().state,'unavailable');
+    assert.equal(p.button.hidden,true);
+  }
+});
+
+test('one tag, protected goal name, and no PII in analytics calls', () => {
+  const p=page();
+  p.window.aerotoneLeadConfirmed({goal:'click',email:'not-sent@example.org'});
+  assert.equal(p.calls().length,1);
+  p.window.aerotoneLeadConfirmed({goal:'lead_submit_success',email:'not-sent@example.org',request_id:'not-sent'});
+  assert.deepEqual(p.calls().at(-1),[114786604,'reachGoal','lead_submit_success']);
   assert.ok(!JSON.stringify(p.calls()).includes('not-sent'));
+  p.handlers.toggle(); p.handlers.toggle();
+  assert.equal(p.scripts.length,1);
 });
 
-test('saved consent, wrong host, blocked storage, and revocation', () => {
-  assert.equal(page('accepted').scripts.length, 1);
-  assert.equal(page('declined').scripts.length, 0);
-  assert.equal(page('accepted', { hostname: 'anisimovkat-hub.github.io' }).scripts.length, 0);
-  const blocked = page(null, { blockedStorage: true });
-  blocked.handlers.accept();
-  assert.equal(blocked.scripts.length, 1);
-  const p = page('accepted');
-  p.handlers.settings();
-  assert.equal(p.notice.hidden, false);
-  p.handlers.reject();
-  assert.equal(p.reloaded(), false);
-  assert.deepEqual(p.calls().at(-1), [114786604, 'destruct']);
-  p.window.aerotoneLeadConfirmed({ goal: 'lead_submit_success' });
-  assert.equal(p.calls().length, 1);
-});
-
-test('revocation survives storage write failure and an in-flight tag download', () => {
-  assert.equal(page('accepted', { readOnlyStorage: true }).scripts.length, 0);
-  const p = page('accepted');
+test('disable cancels queued calls and survives in-flight script and failed local writes', () => {
+  const session=new Map(),p=page('accepted',{session});
   p.blockWrites();
-  p.handlers.reject();
-  assert.equal(p.reloaded(), false);
-  assert.equal(p.storage.get('aerotone-analytics-v1'), 'accepted');
-  assert.ok(p.calls().every(call => call[1] === 'destruct'));
+  p.handlers.toggle();
+  assert.equal(p.window.aerotoneAnalyticsState().state,'disabled');
+  assert.equal(p.storage.get('aerotone-analytics-v1'),'accepted');
+  assert.ok(p.calls().every(c=>c[1]==='destruct'));
   p.scripts[0].onload();
-  p.window.aerotoneLeadConfirmed({ goal: 'lead_submit_success' });
-  assert.ok(p.calls().every(call => call[1] === 'destruct'));
-  p.handlers.accept();
-  assert.equal(p.scripts.length, 1);
+  p.window.aerotoneLeadConfirmed({goal:'lead_submit_success'});
+  assert.ok(p.calls().every(c=>c[1]==='destruct'));
+  assert.ok(p.events.includes('aerotone:analytics-disabled'));
+  assert.equal(page('accepted',{session}).scripts.length,0);
 });
 
-test('a session denial overrides stale acceptance after storage recovers', () => {
-  const session = new Map();
-  const p = page('accepted', { session });
-  p.blockWrites();
-  p.handlers.reject();
-  const next = page(p.storage.get('aerotone-analytics-v1'), { session });
-  assert.equal(next.scripts.length, 0);
-  next.handlers.accept();
-  assert.equal(next.scripts.length, 1);
+test('no consent popup markup remains; footer control and information are available', () => {
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  assert.ok(!/class="cookie"|data-analytics-choice|data-analytics-settings/.test(html));
+  assert.ok(html.includes('data-analytics-toggle'));
+  const privacy=fs.readFileSync(path.join(root,'privacy.html'),'utf8');
+  assert.ok(privacy.includes('при открытии страницы запускается'));
+  assert.ok(!privacy.includes('После выбора «Принять»'));
 });
 
 async function submit({ endpoint = '/api/leads', status = 'created', ok = true, match = true, failure = false } = {}) {
@@ -139,14 +133,4 @@ test('all form inputs are masked for Webvisor; no unconsented noscript tracker',
   const inputs = html.match(/<input\b[^>]*>/g);
   assert.ok(inputs.length > 0 && inputs.every(input => input.includes('ym-disable-keys')));
   assert.ok(!html.includes('mc.yandex.ru/watch/'));
-});
-
-test('CRM attribution state follows the actual configured counter and refusal', () => {
-  const p = page();
-  assert.equal(p.window.aerotoneAnalyticsState().state, 'unavailable');
-  p.handlers.accept();
-  assert.equal(p.window.aerotoneAnalyticsState().counterId, '114786604');
-  assert.equal(p.window.aerotoneAnalyticsState().state, 'enabled');
-  p.handlers.reject();
-  assert.equal(p.window.aerotoneAnalyticsState().state, 'disabled');
 });
