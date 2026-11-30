@@ -59,7 +59,7 @@ if (sticky && hero && request && 'IntersectionObserver' in window) {
   new IntersectionObserver(([e]) => { formVisible = e.isIntersecting; upd(); }, { threshold: 0.15 }).observe(request);
 }
 
-// Cookie: выбор хранится только в браузере посетителя. Аналитику подключать лишь при выборе «Принять».
+// Informational cookie notice: acknowledgment only, not analytics consent.
 const cookie = document.querySelector('.cookie');
 if (cookie) {
   let saved = null;
@@ -68,7 +68,7 @@ if (cookie) {
   cookie.querySelectorAll('[data-cookie]').forEach((b) => b.addEventListener('click', () => {
     try { localStorage.setItem('aerotone-cookie', b.dataset.cookie); } catch (e) { /* без хранилища просто закрываем */ }
     cookie.hidden = true;
-    // Здесь подключается счётчик аналитики после согласования текста с юристом.
+    // Closing the notice must not be treated as consent to analytics.
   }));
 }
 
