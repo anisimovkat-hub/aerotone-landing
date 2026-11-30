@@ -48,7 +48,7 @@ function formSetup(options = {}) {
   class FakeFormData {
     *[Symbol.iterator]() {
       yield ['name', 'Test']; yield ['company', 'Example']; yield ['phone',phone.value]; yield ['email',email.value];
-      yield ['consent','on']; yield ['website',''];
+      yield ['consent','on']; yield ['website','']; yield ['preferred_contact', options.preferred || ''];
     }
   }
   const fetch=async(url,opts)=>{
@@ -128,6 +128,9 @@ function formSetup(options = {}) {
     for(const name of ['phone','email']){
       const x=formSetup();x[name].value='bad';await x.submit();assert.equal(x.calls.length,0);
     }
+  });
+  await test('optional contact preference reaches the receiver payload',async()=>{
+    const x=formSetup({preferred:'messenger'});await x.submit();assert.equal(x.calls[0].preferred_contact,'messenger');
   });
   console.log(`${checks} attribution/form checks passed; no actual CRM or Metrika requests.`);
 })().catch(e=>{console.error(e);process.exitCode=1;});

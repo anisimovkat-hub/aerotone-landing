@@ -108,6 +108,10 @@ class LeadService:
             if not isinstance(value, str) or len(value) > maximum:
                 raise ValueError('Invalid field')
             data[key] = value.strip()
+        preference = data.get('preferred_contact', '')
+        if preference not in ('', 'phone', 'email', 'messenger'):
+            raise ValueError('Invalid contact preference')
+        data['preferred_contact'] = preference
         form_type = data.get('form_type', 'main')
         if form_type not in ('main', 'quiz'):
             raise ValueError('Invalid form type')
@@ -154,11 +158,12 @@ class LeadService:
         context = json.dumps({'quiz': data.get('quiz'), 'current_params': data['attribution'],
                               'tracking': tracking, 'consent': True, 'consent_version': self.consent,
                               'consent_recorded_at': int(time.time()), 'form_type': data['form_type'],
-                              'page': self.page, 'request_id': data['request_id']}, ensure_ascii=False)
+                              'page': self.page, 'preferred_contact': data['preferred_contact'], 'request_id': data['request_id']}, ensure_ascii=False)
         values = {**primary, 'context': context, 'request_id': data['request_id'],
                   'ym_client_id': tracking['client_id'], 'ym_counter_id': tracking['counter_id'],
                   'analytics_state': tracking['state'], 'form_type': data['form_type'],
-                  'landing_url': self.page, 'consent_version': self.consent}
+                  'landing_url': self.page, 'consent_version': self.consent,
+                  'preferred_contact': {'phone': 'По телефону', 'email': 'По почте', 'messenger': 'В мессенджере'}.get(data['preferred_contact'], '')}
         fields = [{'field_id': field_id, 'values': [{'value': str(values[key])}]} 
                   for key, field_id in self.field_map.items() if values.get(key) not in (None, '')]
         tags = ['aerotone-b2b', 'form-' + data['form_type']]
@@ -200,7 +205,7 @@ class LeadService:
             # Metadata is fixed on first receipt. Later opt-out may reduce export permission,
             # but it must neither create a new CRM lead nor silently rewrite acquisition data.
             identity = {k: data.get(k) for k in ('request_id', 'form_type', 'name', 'company', 'email', 'phone',
-                        'consent', 'consent_version', 'page', 'quiz', 'website')}
+                        'consent', 'consent_version', 'page', 'quiz', 'website', 'preferred_contact')}
             fingerprint = hashlib.sha256(json.dumps(identity, sort_keys=True, allow_nan=False).encode()).hexdigest()
         except (TypeError, ValueError):
             return 400, {'status': 'invalid'}

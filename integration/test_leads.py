@@ -120,6 +120,16 @@ class DeliveryTests(unittest.TestCase):
         self.assertNotIn({'name': 'qualified'}, sent['tags_to_add'])
         self.assertEqual(self.service.validate(payload)['attribution'], {'utm_source': 'yandex'})
 
+    def test_optional_contact_preference_is_validated_and_forwarded(self):
+        for value in ('', 'phone', 'email', 'messenger'):
+            self.assertEqual(self.service.validate(dict(self.payload, preferred_contact=value))['preferred_contact'], value)
+        with self.assertRaises(ValueError):
+            self.service.validate(dict(self.payload, preferred_contact='arbitrary-channel'))
+        self.service.field_map['preferred_contact'] = 130
+        lead = self.service.crm_payload(self.service.validate(dict(self.payload, preferred_contact='messenger')))[0]
+        fields = {x['field_id']: x['values'][0]['value'] for x in lead['custom_fields_values']}
+        self.assertEqual(fields[130], 'В мессенджере')
+
 
 class ContactValidationTests(unittest.TestCase):
     def test_proxy_address_is_only_trusted_from_explicit_peer(self):

@@ -11,6 +11,7 @@ from amo import client_from_environment
 
 FIELDS = {
     'context': ('B2B: контекст заявки', 'textarea'),
+    'preferred_contact': ('B2B: способ связи', 'text'),
     'request_id': ('B2B: ID заявки', 'text'),
     'ym_client_id': ('B2B: ClientID Метрики', 'text'),
     'ym_counter_id': ('B2B: номер счётчика', 'text'),

@@ -52,6 +52,7 @@
       const values = Object.fromEntries(new FormData(form));
       const payload = {
         form_type: form.dataset.leadForm,
+        preferred_contact: values.preferred_contact || '',
         name: (values.name || '').trim(), company: (values.company || '').trim(), email: values.email.trim(),
         phone: values.phone.trim(), consent: values.consent === 'on',
         consent_version: config.consentVersion, website: values.website,
