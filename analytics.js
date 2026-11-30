@@ -66,6 +66,7 @@
     } catch (_) { /* A nonempty safe fallback prevents the library from using the raw referrer. */ }
     window.ym(Number(id), 'hit', pageURL(), { referer, title: 'Аэротон — командировки для бизнеса' });
     active = true;
+    window.dispatchEvent(new Event('aerotone:analytics-ready'));
   }
 
   function choose(value) {
@@ -76,6 +77,7 @@
     else {
       if (active && typeof window.ym === 'function') window.ym(Number(id), 'destruct');
       active = false;
+      window.dispatchEvent(new Event('aerotone:analytics-disabled'));
       // Shared parent-domain cookies may belong to the main site; do not delete them.
     }
     if (banner) banner.hidden = true;
@@ -85,6 +87,10 @@
     if (!active || !enabled || !goals.has(name) || typeof window.ym !== 'function') return;
     // No field values, quiz answers, request IDs or contact details are attached.
     window.ym(Number(id), 'reachGoal', name);
+  };
+  window.aerotoneAnalyticsState = function () {
+    return { state: !available ? 'unavailable' : !enabled ? 'disabled' : active ? 'enabled' : 'unavailable',
+      counterId: available ? id : '' };
   };
   window.aerotoneLeadConfirmed = function (event) {
     if (!event || event.goal !== 'lead_submit_success') return;

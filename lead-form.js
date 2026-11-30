@@ -59,25 +59,41 @@
         quiz: JSON.parse(form.dataset.quiz || '{}'),
         attribution: {},
       };
-      // Read allowed attribution only for the submission, without browser storage.
+      // The CRM still receives allowed campaign labels when the optional analytics module is blocked.
       const query = new URLSearchParams(location.search);
-      ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'yclid'].forEach((key) => {
-        if (query.has(key)) payload.attribution[key] = query.get(key).slice(0, 300);
+      ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id', 'yclid',
+        'campaign_id', 'ad_id', 'phrase_id', 'device_type', 'region_id'].forEach((key) => {
+        const value = query.get(key);
+        if (value && value.length <= 200) payload.attribution[key] = value;
       });
       const snapshot = JSON.stringify(payload);
-      if (!attempt || attempt.snapshot !== snapshot) {
-        attempt = { snapshot, id: crypto.randomUUID() };
-      }
-      payload.request_id = attempt.id;
       busy = true;
       fieldset.disabled = true;
       status.textContent = 'Отправляем заявку…';
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 20000);
       try {
+        if (!attempt || attempt.snapshot !== snapshot) {
+          let context = {};
+          if (typeof window.aerotoneGetLeadContext === 'function') {
+            try { context = await window.aerotoneGetLeadContext(); } catch (_) { /* Lead works without analytics. */ }
+          }
+          attempt = { snapshot, id: crypto.randomUUID(), payload: { ...payload, ...context } };
+        }
+        // Freeze attribution for retries. A later ClientID must not change the idempotency fingerprint.
+        let analyticsNow = null;
+        try { analyticsNow = typeof window.aerotoneAnalyticsState === 'function' ? window.aerotoneAnalyticsState() : null; }
+        catch (_) { /* The CRM route must remain independent of analytics errors. */ }
+        if (analyticsNow && analyticsNow.state === 'disabled') {
+          // A new refusal overrides the frozen snapshot, including on retries after a timeout.
+          attempt.payload.tracking = { state: 'disabled', client_id: '', counter_id: '' };
+          attempt.payload.attribution = { ...attempt.payload.attribution };
+          delete attempt.payload.attribution.yclid;
+        }
+        const submission = { ...attempt.payload, request_id: attempt.id };
         const response = await fetch(endpoint, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload), signal: controller.signal, credentials: 'omit',
+          body: JSON.stringify(submission), signal: controller.signal, credentials: 'omit',
         });
         const result = await response.json();
         if (!response.ok || result.status !== 'created' || result.request_id !== attempt.id) {

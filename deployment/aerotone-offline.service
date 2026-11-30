@@ -1,0 +1,18 @@
+[Unit]
+Description=Aerotone qualified CRM events to Yandex Metrika
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=aerotone
+Group=aerotone
+WorkingDirectory=/opt/aerotone/backend
+EnvironmentFile=/etc/aerotone/lead.env
+ExecStart=/usr/bin/python3 /opt/aerotone/backend/offline_sync.py
+ExecStart=/usr/bin/python3 /opt/aerotone/backend/offline_sync.py --check-uploads
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/aerotone

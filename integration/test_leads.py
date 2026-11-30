@@ -11,8 +11,9 @@ class DeliveryTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.service = LeadService(self.temp.name + '/test.sqlite', 'example.amocrm.ru', 'test',
-                                   1, 'https://example.com', 'https://example.com/', 'v1', 123)
-        self.service.deliver = Mock(return_value='crm-receipt')
+                                   1, 'https://example.com', 'https://example.com/', 'v1', 123,
+                                   status_id=2, field_map={'request_id': 124, 'ym_client_id': 125})
+        self.service.deliver = Mock(return_value={'lead_id': 321, 'merged': False})
         self.payload = dict(request_id=str(uuid.uuid4()), name='Тест', company='Тест',
                             email='test@example.com', phone='+74950000000', trips='', consent=True,
                             consent_version='v1', page='https://example.com/', website='',
@@ -62,17 +63,61 @@ class DeliveryTests(unittest.TestCase):
         self.service.deliver.assert_not_called()
 
     def test_quiz_crm_payload_has_no_invented_company(self):
-        import io
-        import json
-        from contextlib import nullcontext
-        from unittest.mock import patch
         payload = dict(self.payload, form_type='quiz', name='', company='')
-        response = {'_embedded': {'unsorted': [{'uid': 'receipt', 'request_id': payload['request_id']}]}}
-        with patch('lead_server.urlopen', return_value=nullcontext(io.StringIO(json.dumps(response)))) as request:
-            self.assertEqual(LeadService.deliver(self.service, payload), 'receipt')
-        sent = json.loads(request.call_args[0][0].data)[0]['_embedded']
+        self.service.client.request = Mock(return_value=[{'id': 321, 'request_id': [payload['request_id']], 'merged': False}])
+        validated = self.service.validate(payload)
+        self.assertEqual(LeadService.deliver(self.service, validated)['lead_id'], 321)
+        sent = self.service.client.request.call_args.args[2][0]['_embedded']
         self.assertEqual(sent['companies'], [])
         self.assertEqual(sent['contacts'][0]['custom_fields_values'][1]['field_code'], 'PHONE')
+
+    def test_exact_complex_receipt_is_required(self):
+        for response in [[{'id': 321, 'request_id': ['different']}], [], {'id': 321},
+                         [{'id': 0, 'request_id': [self.payload['request_id']]}]]:
+            with self.subTest(response=response):
+                self.service.client.request = Mock(return_value=response)
+                with self.assertRaises(ValueError):
+                    LeadService.deliver(self.service, self.service.validate(self.payload))
+
+    def test_definitive_rejection_can_retry_same_key_after_repair(self):
+        from urllib.error import HTTPError
+        self.service.deliver.side_effect = [HTTPError('https://example.amocrm.ru', 401, 'rejected', {}, None),
+                                            {'lead_id': 321, 'merged': False}]
+        self.assertEqual(self.service.submit(self.payload)[0], 503)
+        self.assertEqual(self.service.submit(self.payload)[1]['status'], 'created')
+        self.assertEqual(self.service.deliver.call_count, 2)
+
+    def test_fields_and_tags_are_on_the_lead_not_only_in_context(self):
+        self.service.field_map.update(utm_source=126, yclid=127, ym_counter_id=128)
+        self.service.counter_id = '12345678'
+        payload = dict(self.payload, tracking={'state': 'enabled', 'client_id': '12345678901234567890', 'counter_id': '12345678'},
+                       attribution={'utm_source': 'yandex', 'yclid': '900719925474099312345'})
+        sent = self.service.crm_payload(self.service.validate(payload))[0]
+        fields = {x['field_id']: x['values'][0]['value'] for x in sent['custom_fields_values']}
+        self.assertEqual(fields[125], '12345678901234567890')
+        self.assertEqual(fields[127], '900719925474099312345')
+        self.assertEqual(fields[124], payload['request_id'])
+        self.assertIn({'name': 'source-yandex'}, sent['tags_to_add'])
+        self.assertEqual(sent['pipeline_id'], 1)
+        self.assertEqual(sent['status_id'], 2)
+        self.assertNotIn('metadata', sent['_embedded'])
+
+    def test_absent_or_denied_analytics_does_not_block_lead(self):
+        for tracking in ({}, {'state': 'disabled', 'client_id': '1234567890', 'counter_id': '12345678'}):
+            payload = dict(self.payload, request_id=str(uuid.uuid4()), tracking=tracking)
+            self.assertEqual(self.service.submit(payload)[1]['status'], 'created')
+            with self.service.connect() as db:
+                import json
+                record = json.loads(db.execute('SELECT export_json FROM requests WHERE id=?', (payload['request_id'],)).fetchone()[0])
+            self.assertFalse(record['eligible'])
+            self.assertEqual(record['client_id'], '')
+
+    def test_unknown_browser_tags_and_qualification_are_ignored(self):
+        payload = dict(self.payload, tags=['qualified'], target='crm_paid', is_test=False,
+                       attribution={'utm_source': 'yandex', 'email': 'private@example.com', 'utm_term': '+79991234567'})
+        sent = self.service.crm_payload(self.service.validate(payload))[0]
+        self.assertNotIn({'name': 'qualified'}, sent['tags_to_add'])
+        self.assertEqual(self.service.validate(payload)['attribution'], {'utm_source': 'yandex'})
 
 
 class ContactValidationTests(unittest.TestCase):

@@ -1,0 +1,5 @@
+[
+  { "pipeline_id": null, "status_id": null, "target": "crm_qualified" },
+  { "pipeline_id": null, "status_id": null, "target": "crm_contract_signed" },
+  { "pipeline_id": null, "status_id": null, "target": "crm_paid" }
+]

@@ -16,9 +16,9 @@ function setup(options = {}) {
     head: { appendChild(s) { scripts.push(s); } },
     addEventListener(type, fn) { handlers[type] = fn; },
   };
-  const window = { AEROTONE_LEADS: { metrikaId: options.id === undefined ? '12345678' : options.id, metrikaMode: options.mode || 'optin' }, ym(...args) { calls.push(args); } };
+  const window = { dispatchEvent() {}, AEROTONE_LEADS: { metrikaId: options.id === undefined ? '12345678' : options.id, metrikaMode: options.mode || 'optin' }, ym(...args) { calls.push(args); } };
   const location = { hostname: options.host || 'b2b.aerotone.ru', origin: 'https://b2b.aerotone.ru', pathname: '/', search: options.search || '', hash: '#private' };
-  vm.runInNewContext(code, { window, document, location, localStorage: { getItem:k => storage.get(k), setItem:(k,v)=>storage.set(k,v) }, URL, URLSearchParams, Date, WeakSet, Set });
+  vm.runInNewContext(code, { window, document, location, localStorage: { getItem:k => storage.get(k), setItem:(k,v)=>storage.set(k,v) }, URL, URLSearchParams, Date, WeakSet, Set, Event });
   const click = (attrs = {}, href = '') => handlers.click({ target: { closest() { return { dataset: attrs, hasAttribute:n => n === 'data-cookie-settings' && attrs.settings || n === 'data-quiz-open' && attrs.quiz || n === 'data-cookie-notice' && attrs.notice, getAttribute:()=>href }; } } });
   const load = () => { if (scripts.length) scripts.at(-1).onload(); };
   return { calls, scripts, window, banner, handlers, click, load, storage };

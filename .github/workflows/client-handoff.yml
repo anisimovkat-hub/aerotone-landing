@@ -24,8 +24,11 @@ jobs:
           node --check lead-form.js
           node --check preview.js
           node --check analytics.js
+          node --check attribution.js
       - name: Check analytics consent and event rules
         run: node tools/test-analytics.cjs
+      - name: Check attribution, retries and confirmed lead events
+        run: node tools/test-attribution.cjs
       - name: Build disconnected handoff
         run: python3 tools/build_release.py --site-url https://b2b.aerotone.ru --output dist/client-handoff
       - uses: actions/upload-artifact@v4
