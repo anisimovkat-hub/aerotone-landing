@@ -4,6 +4,7 @@ import re
 import tempfile
 import unittest
 import zipfile
+import struct
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -59,6 +60,18 @@ class ReleaseTests(unittest.TestCase):
                 self.assertIn('backend/lead_server.py', files)
                 self.assertFalse(any(n.startswith('public/') and (n.endswith('.py') or '.env' in n or '.sqlite' in n or '/.git/' in n) for n in files))
             self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), archive.with_suffix('.zip.sha256').read_text().split()[0])
+
+    def test_favicon_files_use_real_image_formats(self):
+        root = Path(__file__).resolve().parents[1]
+        png = (root / 'favicon-32.png').read_bytes()
+        self.assertEqual(png[:8], bytes.fromhex('89504e470d0a1a0a'))
+        self.assertEqual(struct.unpack('>II', png[16:24]), (32, 32))
+        touch = (root / 'apple-touch-icon.png').read_bytes()
+        self.assertEqual(struct.unpack('>II', touch[16:24]), (180, 180))
+        ico = (root / 'favicon.ico').read_bytes()
+        self.assertEqual(struct.unpack('<HHH', ico[:6]), (0, 1, 1))
+        self.assertEqual(ico[22:], png)
+        self.assertIn('<svg', (root / 'favicon.svg').read_text())
 
     def test_endpoint_requires_explicit_acceptance(self):
         with tempfile.TemporaryDirectory() as temp:
