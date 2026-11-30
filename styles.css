@@ -803,3 +803,46 @@ fieldset:disabled { opacity: .65; }
     bottom: calc(100px + env(safe-area-inset-bottom));
   }
 }
+
+/* Compact service cards and quiz result. */
+.extra-grid article { padding: 18px 16px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
+.extra-grid h3 { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; min-height: 46px; line-height: 1.25; font-size: 18px; }
+.extra-grid h3 > span:last-child { min-width: 0; }
+.extra-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px; border-radius: 9px; background: #e8def2; color: var(--purple); }
+.extra-icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.extra-grid p { max-width: 26ch; margin-top: 7px; line-height: 1.45; text-wrap: pretty; }
+.qr-lead { margin: 0 0 14px; font-size: 18px; line-height: 1.3; }
+.qr-points { display: grid; gap: 9px; list-style: none; padding: 0; margin: 0; }
+.qr-points li { position: relative; padding-left: 25px; color: var(--ink); font-size: 16px; line-height: 1.35; }
+.qr-points li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--purple); font-weight: 800; }
+.qr-cta { margin-top: 20px; }
+.qr-cta .btn { width: 100%; font-size: 17px; padding: 13px 18px; min-height: 56px; }
+.qr-cta .arr { flex: none; }
+.quiz-reset { width: fit-content; display: block; margin: 14px auto 0; min-height: 40px; padding: 8px 15px; border: 1px solid #b69acb; border-radius: 11px; background: transparent; color: var(--purple); font-size: 13px; line-height: 1.2; text-decoration: none; }
+.quiz-reset:hover { border-color: var(--purple); background: #f7f3fa; }
+.contact-pref { margin-top: 16px; }
+.contact-pref > p { margin: 0 0 8px; font-size: 14px; font-weight: 700; }
+.contact-pref > p > span { margin-left: 5px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.contact-pref-options { display: flex; gap: 8px; flex-wrap: wrap; }
+.contact-pref-options label { position: relative; display: inline-flex; cursor: pointer; }
+.contact-pref-options input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.contact-pref-options span { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 9px 15px; border: 1px solid #ddd3e7; border-radius: 11px; background: #fff; color: var(--ink); font-size: 14px; }
+.contact-pref-options input:checked + span { color: var(--purple); background: var(--lav); border-color: var(--purple); }
+.contact-pref-options input:focus-visible + span { outline: 2px solid var(--purple); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .extra-grid { gap: 9px; }
+  .extra-grid article { padding: 13px 10px; }
+  .extra-grid h3 { font-size: 15px; gap: 6px; min-height: 40px; }
+  .extra-icon { width: 25px; height: 25px; border-radius: 8px; }
+  .extra-icon svg { width: 18px; height: 18px; }
+  .extra-grid p { font-size: 13px; line-height: 1.4; margin-top: 6px; }
+  .qr-lead { font-size: 17px; margin-bottom: 12px; }
+  .qr-points { gap: 8px; }
+  .qr-points li { font-size: 15px; padding-left: 23px; }
+  .qr-cta { margin-top: 16px; }
+  .qr-cta .btn { font-size: 16px; padding-inline: 14px; gap: 8px; }
+  .quiz-reset { min-height: 44px; margin-top: 12px; }
+  .contact-pref-options { gap: 6px; flex-wrap: nowrap; }
+  .contact-pref-options label { flex: 1; min-width: 0; }
+  .contact-pref-options span { width: 100%; padding-inline: 9px; font-size: 13px; }
+}

@@ -105,12 +105,20 @@ const CONTACTS = {
   }
   function finish() {
     show('done');
-    const themes = ['Онлайн-бронирование и работа через менеджера'];
-    if (answers[5] !== 'edo') themes.push('ЭДО и интеграция с 1С');
-    if (answers[6] !== 'auto') themes.push('Лимиты и согласование поездок');
-    if (answers[2] !== 'ru') themes.push('Зарубежные поездки и визовое сопровождение');
-    result.querySelector('.qr-ctx').textContent = themes.join(' · ');
-    result.querySelector('.qr-verdict').textContent = 'Покажем подходящие сценарии и обсудим условия обслуживания. Отдельной платы за использование платформы нет, сервисные сборы согласуем индивидуально.';
+    const themes = [
+      'Билеты и отели в одном окне',
+      'Онлайн или через менеджера',
+      answers[6] !== 'auto' ? 'Лимиты и согласование' : 'Гибкая тревел-политика',
+      answers[5] !== 'edo' ? 'ЭДО и интеграции по ТЗ' : 'Документы для бухгалтерии',
+      answers[2] !== 'ru' ? 'Визы и зарубежные поездки' : 'Поддержка 24/7',
+      'Индивидуальные условия',
+    ];
+    const points = themes.map((text) => {
+      const item = document.createElement('li');
+      item.textContent = text;
+      return item;
+    });
+    result.querySelector('.qr-points').replaceChildren(...points);
     document.querySelectorAll('[data-lead-form]').forEach((form) => {
       form.dataset.quiz = JSON.stringify(answers);
     });
