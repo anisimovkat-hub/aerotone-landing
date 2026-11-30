@@ -21,6 +21,8 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Check desktop, mobile and quiz
         run: python tools/check_landing_ui.py
+      - name: Audit published HTTPS site and links without tracking
+        run: python tools/check_live_site.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

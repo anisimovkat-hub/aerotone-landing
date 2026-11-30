@@ -88,7 +88,7 @@
           return;
         }
         status.textContent = 'Спасибо! Заявка поступила в отдел продаж. Мы свяжемся с вами.';
-        // The analytics owner enables this callback only after valid analytics consent.
+        // The analytics callback checks the current enabled/disabled state.
         if (!reported.has(attempt.id) && typeof window.aerotoneLeadConfirmed === 'function') {
           reported.add(attempt.id);
           try { window.aerotoneLeadConfirmed({ goal: 'lead_submit_success' }); } catch (_) { /* The lead remains accepted. */ }

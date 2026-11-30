@@ -2,6 +2,7 @@
 import functools
 import http.server
 import json
+from urllib.parse import urlsplit
 import threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -20,7 +21,8 @@ try:
         browser = p.chromium.launch()
         for width in (1440, 390, 320):
             page = browser.new_page(viewport={'width': width, 'height': 1000 if width > 600 else 844}, reduced_motion='reduce')
-            errors, blocked = [], []
+            errors, blocked, resources = [], [], []
+            page.on('response', lambda r: resources.append({'url': r.url, 'status': r.status}))
             page.on('pageerror', lambda e: errors.append(str(e)))
             # Localhost is outside the production analytics allowlist; additionally block any analytics/API egress.
             def route(req):
@@ -36,6 +38,16 @@ try:
             assert page.locator('meta[name="robots"]').get_attribute('content') == 'noindex, nofollow'
             assert page.locator('.cookie,[data-analytics-choice],[data-analytics-settings]').count() == 0
             assert page.locator('[data-analytics-toggle]').count() == 1
+            for icon in ('favicon.ico', 'favicon-32.png', 'favicon.svg', 'apple-touch-icon.png'):
+                link = page.locator('link[href^="' + icon + '"]')
+                assert link.count() == 1, icon
+                response = page.request.get('http://127.0.0.1:' + str(httpd.server_port) + '/' + link.get_attribute('href'))
+                assert response.status == 200, icon
+                assert len(response.body()) > 100, icon
+            broken_anchors = page.evaluate("""() => Array.from(document.querySelectorAll('a[href^="#"]')).map(a=>a.getAttribute('href')).filter(h=>h.length>1&&!document.getElementById(decodeURIComponent(h.slice(1))))""")
+            assert not broken_anchors, broken_anchors
+            ids = page.evaluate("Array.from(document.querySelectorAll('[id]')).map(e=>e.id)")
+            assert len(ids) == len(set(ids)), 'Duplicate IDs'
             assert page.locator('.extra-grid article').count() == 4
             assert page.locator('.extra-icon svg').count() == 4
             assert page.locator('.extra-grid h3').filter(has_text='Визовая поддержка').count() == 1
@@ -63,11 +75,31 @@ try:
             for field in ('email','phone'):
                 assert form.locator('input[name="' + field + '"]').get_attribute('required') is not None
             form.screenshot(path=str(OUT / ('form-' + str(width) + '.png')))
+            # Format validation only; never sends a real lead or an analytics event.
+            form.locator('[name="name"]').fill('Проверка формы')
+            form.locator('[name="company"]').fill('Тест')
+            form.locator('[name="email"]').fill('bad-email')
+            form.locator('[name="phone"]').fill('+71111111111')
+            assert not form.locator('[name="email"]').evaluate('(e)=>e.checkValidity()')
+            assert not form.locator('[name="phone"]').evaluate('(e)=>e.checkValidity()')
+            form.locator('[name="email"]').fill('qa@example.org')
+            form.locator('[name="phone"]').fill('+79161234567')
+            assert not form.evaluate('(e)=>e.checkValidity()'), 'Consent must be required'
+            assert not form.locator('[name="consent"]').is_checked()
+            form.locator('[name="consent"]').check()
+            assert form.evaluate('(e)=>e.checkValidity()')
+            if page.evaluate("window.AEROTONE_LEADS.endpoint") == '':
+                form.locator('[type="submit"]').click()
+                assert 'Заявка не передана' in form.locator('.form-status').inner_text()
+            else:
+                # No submission at all in an activated build.
+                form.locator('[name="consent"]').uncheck()
+            assert all(r['status'] < 400 for r in resources), resources
             overflow = page.evaluate('document.documentElement.scrollWidth > innerWidth')
             assert not overflow, 'Horizontal overflow at ' + str(width)
             assert not errors, errors
             assert not blocked, 'No lead submission or analytics request is permitted in this check'
-            report.append({'width': width, 'horizontal_overflow': overflow, 'js_errors': errors, 'quiz_bullets': 6, 'optional_contact': True})
+            report.append({'width': width, 'horizontal_overflow': overflow, 'js_errors': errors, 'quiz_bullets': 6, 'optional_contact': True, 'favicons': True, 'contact_format_validation': True, 'consent_required': True, 'resources_ok': True, 'anchors_ok': True})
             page.close()
         browser.close()
 finally:
