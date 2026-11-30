@@ -1,12 +1,14 @@
-// No network requests until a valid counter ID and explicit analytics consent exist.
+// Immediate mode is independent of notice dismissal; activate only with a confirmed legal basis.
 (() => {
   'use strict';
   const id = String((window.AEROTONE_LEADS || {}).metrikaId || '');
   const allowedHost = location.hostname === 'b2b.aerotone.ru';
   const available = allowedHost && /^[1-9][0-9]{3,11}$/.test(id);
   const key = 'aerotone-analytics-v1';
+  const noticeKey = 'aerotone-cookie-notice-v1';
+  const immediate = (window.AEROTONE_LEADS || {}).metrikaMode === 'immediate';
   const banner = document.querySelector('.cookie');
-  let consent = false;
+  let enabled = false;
   let active = false;
   let ready = false;
   let choice = null;
@@ -35,7 +37,7 @@
   }
 
   function start() {
-    if (!available || !consent || active) return;
+    if (!available || !enabled || active) return;
     if (typeof window.ym !== 'function') {
       window.ym = function () { (window.ym.a = window.ym.a || []).push(arguments); };
       window.ym.l = Date.now();
@@ -66,30 +68,21 @@
     active = true;
   }
 
-  function removeCookies() {
-    for (const cookie of document.cookie.split(';')) {
-      const name = cookie.split('=')[0].trim();
-      if (!/^_ym_/.test(name)) continue;
-      for (const domain of ['', '; domain=b2b.aerotone.ru', '; domain=.aerotone.ru']) {
-        document.cookie = name + '=; Max-Age=0; path=/' + domain + '; SameSite=Lax; Secure';
-      }
-    }
-  }
-
   function choose(value) {
-    consent = value === 'accepted';
+    enabled = value === 'accepted';
     try { localStorage.setItem(key, value); } catch (_) { /* Choice still applies for this page. */ }
-    if (consent) start();
+    if (available) window['disableYaCounter' + id] = !enabled;
+    if (enabled) start();
     else {
       if (active && typeof window.ym === 'function') window.ym(Number(id), 'destruct');
       active = false;
-      removeCookies();
+      // Shared parent-domain cookies may belong to the main site; do not delete them.
     }
     if (banner) banner.hidden = true;
   }
 
   window.aerotoneTrack = function (name) {
-    if (!active || !consent || !goals.has(name) || typeof window.ym !== 'function') return;
+    if (!active || !enabled || !goals.has(name) || typeof window.ym !== 'function') return;
     // No field values, quiz answers, request IDs or contact details are attached.
     window.ym(Number(id), 'reachGoal', name);
   };
@@ -112,10 +105,22 @@
   });
 
   document.addEventListener('click', (event) => {
-    const control = event.target.closest('[data-cookie], [data-cookie-settings], a[href], [data-quiz-open]');
+    const control = event.target.closest('[data-cookie], [data-cookie-settings], [data-cookie-notice], a[href], [data-quiz-open]');
     if (!control) return;
     if (control.hasAttribute('data-cookie-settings')) {
-      if (banner) { banner.hidden = false; banner.querySelector('button').focus(); }
+      if (banner) {
+        banner.hidden = false;
+        banner.querySelector('[data-analytics-options]').hidden = false;
+        banner.querySelector('[data-cookie="declined"]').focus();
+      }
+      return;
+    }
+    if (control.hasAttribute('data-cookie-notice')) {
+      try { localStorage.setItem(noticeKey, 'seen'); } catch (_) { /* Informational acknowledgment only. */ }
+      if (banner) {
+        banner.hidden = true;
+        banner.querySelector('[data-analytics-options]').hidden = true;
+      }
       return;
     }
     if (control.dataset.cookie) { choose(control.dataset.cookie); return; }
@@ -126,7 +131,11 @@
     else if (href === '#request') window.aerotoneTrack('demo_cta_click');
   });
 
-  // The old “OK” banner value is deliberately not treated as analytics consent.
-  if (choice === 'accepted') { consent = true; start(); }
-  if (banner) banner.hidden = choice === 'accepted' || choice === 'declined';
+  // No positive consent is invented or saved by immediate mode.
+  enabled = choice === 'accepted' || (immediate && choice !== 'declined');
+  if (available) window['disableYaCounter' + id] = !enabled;
+  if (enabled) start();
+  let noticeSeen = false;
+  try { noticeSeen = localStorage.getItem(noticeKey) === 'seen'; } catch (_) { /* Show notice. */ }
+  if (banner) banner.hidden = noticeSeen;
 })();

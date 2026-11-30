@@ -63,7 +63,7 @@ def build(output, url, endpoint='', forms_approved=False, revision=None):
     copy_file(ROOT / 'deployment/apache.htaccess', public / '.htaccess')
     original = (ROOT / 'lead-config.js').read_text(encoding='utf-8')
     consent = re.search(r"consentVersion:\s*['\"]([^'\"]+)['\"]", original).group(1)
-    settings = {'endpoint': endpoint, 'consentVersion': consent, 'metrikaId': ''}
+    settings = {'endpoint': endpoint, 'consentVersion': consent, 'metrikaId': '', 'metrikaMode': 'immediate'}
     (public / 'lead-config.js').write_text('// Public settings only. Never place CRM tokens here.\nwindow.AEROTONE_LEADS = Object.freeze(' + json.dumps(settings, ensure_ascii=False, indent=2) + ');\n', encoding='utf-8')
     for name in ('index.html', 'privacy.html'):
         path = public / name

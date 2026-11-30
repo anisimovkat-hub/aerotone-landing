@@ -16,10 +16,10 @@ function setup(options = {}) {
     head: { appendChild(s) { scripts.push(s); } },
     addEventListener(type, fn) { handlers[type] = fn; },
   };
-  const window = { AEROTONE_LEADS: { metrikaId: options.id === undefined ? '12345678' : options.id }, ym(...args) { calls.push(args); } };
+  const window = { AEROTONE_LEADS: { metrikaId: options.id === undefined ? '12345678' : options.id, metrikaMode: options.mode || 'optin' }, ym(...args) { calls.push(args); } };
   const location = { hostname: options.host || 'b2b.aerotone.ru', origin: 'https://b2b.aerotone.ru', pathname: '/', search: options.search || '', hash: '#private' };
   vm.runInNewContext(code, { window, document, location, localStorage: { getItem:k => storage.get(k), setItem:(k,v)=>storage.set(k,v) }, URL, URLSearchParams, Date, WeakSet, Set });
-  const click = (attrs = {}, href = '') => handlers.click({ target: { closest() { return { dataset: attrs, hasAttribute:n => n === 'data-cookie-settings' && attrs.settings || n === 'data-quiz-open' && attrs.quiz, getAttribute:()=>href }; } } });
+  const click = (attrs = {}, href = '') => handlers.click({ target: { closest() { return { dataset: attrs, hasAttribute:n => n === 'data-cookie-settings' && attrs.settings || n === 'data-quiz-open' && attrs.quiz || n === 'data-cookie-notice' && attrs.notice, getAttribute:()=>href }; } } });
   const load = () => { if (scripts.length) scripts.at(-1).onload(); };
   return { calls, scripts, window, banner, handlers, click, load, storage };
 }
@@ -89,5 +89,28 @@ test('confirmed lead event stays separate from CTA and form actions', () => {
 test('blocked script is retryable and does not emit fake events', () => {
   const x=setup({saved:'accepted'}); x.scripts[0].onerror(); x.window.aerotoneTrack('form_start'); assert.equal(x.calls.length,0);
   x.click({cookie:'accepted'}); assert.equal(x.scripts.length,2);
+});
+test('immediate mode starts before notice is acknowledged', () => {
+  const x=setup({mode:'immediate'});
+  assert.equal(x.scripts.length,1); assert.equal(x.banner.hidden,false);
+  x.load(); assert.deepEqual(x.calls.map(c=>c[1]),['init','hit']);
+  assert.equal(x.storage.has('aerotone-analytics-v1'),false);
+});
+test('notice dismissal neither starts another pageview nor invents consent', () => {
+  const x=setup({mode:'immediate'}); x.load(); const count=x.calls.length;
+  x.click({notice:true}); assert.equal(x.calls.length,count); assert.equal(x.banner.hidden,true);
+  assert.equal(x.storage.get('aerotone-cookie-notice-v1'),'seen');
+  assert.equal(x.storage.has('aerotone-analytics-v1'),false);
+});
+test('saved opt-out prevents requests even in immediate mode', () => {
+  const x=setup({mode:'immediate',saved:'declined'});
+  assert.equal(x.scripts.length,0); assert.equal(x.window.disableYaCounter12345678,true);
+});
+test('immediate mode opt-out and re-enable are independent of informational notice', () => {
+  const x=setup({mode:'immediate'}); x.load(); x.click({cookie:'declined'});
+  assert.equal(x.window.disableYaCounter12345678,true);
+  const count=x.calls.length; x.window.aerotoneTrack('phone_click'); assert.equal(x.calls.length,count);
+  x.click({cookie:'accepted'}); assert.equal(x.window.disableYaCounter12345678,false);
+  assert.deepEqual(x.calls.slice(-2).map(c=>c[1]),['init','hit']);
 });
 console.log(`${checks} checks passed; no real analytics or CRM requests sent.`);
