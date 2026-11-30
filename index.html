@@ -8,8 +8,10 @@
   <title>Аэротон — командировки для бизнеса</title>
   <link rel="stylesheet" href="styles.css">
   <script src="lead-config.js" defer></script>
+  <script src="analytics.js" defer></script>
   <script src="lead-form.js" defer></script>
   <script src="preview.js" defer></script>
+  <link rel="stylesheet" href="analytics.css">
 </head>
 <body>
   <a class="skip" href="#main">К содержанию</a>
@@ -453,7 +455,8 @@
         <a href="https://ru.aerotone.ru/privacy-policy">Политика обработки персональных данных</a>
         <a href="https://ru.aerotone.ru/company/requisites">Реквизиты компании</a>
         <a href="privacy.html#consent">Согласие на обработку данных</a>
-        <a href="https://ru.aerotone.ru/cookie_consent">Использование cookie</a>
+        <a href="privacy.html#cookies">Использование cookie</a>
+        <button class="textlink cookie-settings" type="button" data-cookie-settings>Настройки cookie</button>
       </div>
     </div>
     <div class="wrap f-legal">
@@ -464,7 +467,14 @@
 
   <div class="cookie" role="region" aria-label="Использование cookie" hidden>
     <p>Используем cookie, чтобы сайт становился удобнее. <a href="privacy.html#cookies">Подробнее</a></p>
-    <button class="btn btn-sm" type="button" data-cookie="ok">Понятно</button>
+    <button class="btn btn-sm" type="button" data-cookie-notice>Понятно</button>
+    <div class="cookie-options" data-analytics-options hidden>
+      <p>Яндекс Метрика: можно включить или отключить аналитику для этого сайта.</p>
+      <div class="cookie-btns">
+        <button class="btn btn-line btn-sm" type="button" data-cookie="declined">Отключить</button>
+        <button class="btn btn-sm" type="button" data-cookie="accepted">Включить</button>
+      </div>
+    </div>
   </div>
 
   <a class="sticky-cta" href="#request" hidden>Получить демо</a>
