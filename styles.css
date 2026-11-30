@@ -785,7 +785,7 @@ fieldset:disabled { opacity: .65; }
 .extra-grid article { text-align: center; }
 .stats li { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 
-/* Compact informational cookie notice; keep it below the reading area. */
+/* Compact consent notice; keep it below the reading area. */
 .cookie {
   left: 12px; bottom: max(8px, env(safe-area-inset-bottom));
   width: min(440px, calc(100% - 24px));
@@ -793,6 +793,9 @@ fieldset:disabled { opacity: .65; }
   font-size: 13px; line-height: 1.35;
 }
 .cookie .btn { min-height: 40px; padding: 8px 14px; }
+.cookie { flex-wrap: wrap; }
+.cookie-btns { flex: none; }
+.cookie .btn-ghost { color: var(--purple); background: var(--light, #F4F3F8); border: 1px solid var(--purple); box-shadow: none; }
 @media (max-width: 600px) {
   .cookie { left: 8px; width: calc(100% - 16px); font-size: 12px; }
   .cookie .btn { min-height: 44px; }

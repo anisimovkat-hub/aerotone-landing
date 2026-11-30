@@ -59,18 +59,7 @@ if (sticky && hero && request && 'IntersectionObserver' in window) {
   new IntersectionObserver(([e]) => { formVisible = e.isIntersecting; upd(); }, { threshold: 0.15 }).observe(request);
 }
 
-// Informational cookie notice: acknowledgment only, not analytics consent.
-const cookie = document.querySelector('.cookie');
-if (cookie) {
-  let saved = null;
-  try { saved = localStorage.getItem('aerotone-cookie'); } catch (e) { saved = null; }
-  if (!saved) cookie.hidden = false;
-  cookie.querySelectorAll('[data-cookie]').forEach((b) => b.addEventListener('click', () => {
-    try { localStorage.setItem('aerotone-cookie', b.dataset.cookie); } catch (e) { /* без хранилища просто закрываем */ }
-    cookie.hidden = true;
-    // Closing the notice must not be treated as consent to analytics.
-  }));
-}
+// Explicit analytics choice is handled by analytics.js.
 
 // ===== Мессенджеры: заполнить, когда клиент подтвердит контакты. Пустое значение = кнопка скрыта. =====
 const CONTACTS = {

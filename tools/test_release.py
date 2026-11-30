@@ -46,6 +46,8 @@ class ReleaseTests(unittest.TestCase):
             self.assertNotIn('Disallow: /', (public / 'robots.txt').read_text())
             self.assertIn('X-Robots-Tag', (public / '.htaccess').read_text())
             self.assertIn('"endpoint": ""', (public / 'lead-config.js').read_text())
+            self.assertIn('"metrikaId": "114786604"', (public / 'lead-config.js').read_text())
+            self.assertTrue((public / 'analytics.js').is_file())
             manifest = json.loads((output / 'manifest.json').read_text())
             self.assertFalse(manifest['endpoint_enabled'])
             self.assertEqual(manifest['source_revision'], 'test-version')

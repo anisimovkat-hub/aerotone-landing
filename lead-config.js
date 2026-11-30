@@ -2,5 +2,5 @@
 window.AEROTONE_LEADS = Object.freeze({
   endpoint: '',
   consentVersion: '2026-11-19',
-  metrikaId: '',
+  metrikaId: '114786604',
 });
