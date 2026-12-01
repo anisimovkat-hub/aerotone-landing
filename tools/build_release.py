@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC_FILES = ('index.html', 'privacy.html', 'styles.css', 'preview.js', 'analytics.js', 'lead-form.js', 'robots.txt', 'favicon.ico', 'favicon-32.png', 'favicon.svg', 'apple-touch-icon.png')
+PUBLIC_FILES = ('index.html', 'privacy.html', 'styles.css', 'preview.js', 'lead-form.js', 'analytics.js', 'attribution.js', 'robots.txt', 'favicon.ico', 'favicon-32.png', 'favicon.svg', 'apple-touch-icon.png')
 
 
 def site_origin(value):
@@ -76,9 +76,12 @@ def build(output, url, endpoint='', forms_approved=False, revision=None):
         canonical = origin + ('/' if name == 'index.html' else '/privacy.html')
         html = html.replace('</head>', '  <link rel="canonical" href="' + canonical + '">\n  <meta property="og:url" content="' + canonical + '">\n</head>')
         path.write_text(html, encoding='utf-8')
-    for name in ('lead_server.py', 'test_leads.py', '.env.example', 'README.md'):
+    for name in ('lead_server.py', 'amo.py', 'attribution.py', 'offline_sync.py', 'crm_admin.py', 'provision_fields.py',
+                 'sheet_backup.py', 'test_leads.py', 'test_offline.py', 'test_sheet_backup.py', 'test_transport.py', 'test_setup.py', '.env.example', 'amo-field-map.example.json',
+                 'crm-status-map.example.json', 'tracking-url.example.txt', 'README.md', 'CONNECT-TOMORROW.md', 'AMO-CLIENT-STEPS.md'):
         copy_file(ROOT / 'integration' / name, output / 'backend' / name)
-    for name in ('nginx-landing.conf.example', 'aerotone-leads.service', 'HANDOFF.md'):
+    for name in ('nginx-landing.conf.example', 'nginx-api.conf.example', 'aerotone-leads.service',
+                 'aerotone-offline.service', 'aerotone-offline.timer', 'HANDOFF.md'):
         copy_file(ROOT / 'deployment' / name, output / name)
     if revision is None:
         revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()

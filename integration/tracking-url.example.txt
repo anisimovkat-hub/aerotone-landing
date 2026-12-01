@@ -1,0 +1,7 @@
+# Proposed Yandex Direct landing URL; review macros in the relevant campaign type.
+# This file does not change advertisements or launch a campaign.
+https://b2b.aerotone.ru/?utm_source=yandex&utm_medium=cpc&utm_campaign={campaign_id}&utm_content={ad_id}&utm_term={keyword}&campaign_id={campaign_id}&ad_id={ad_id}&phrase_id={phrase_id}&device_type={device_type}&region_id={region_id}
+
+# Enable automatic yclid click tagging in Direct; do not manufacture a yclid value.
+# Unexpanded/unsupported numeric macros are discarded by the receiver.
+# Do not put names, emails, phone numbers or CRM contact IDs in UTM/query parameters.

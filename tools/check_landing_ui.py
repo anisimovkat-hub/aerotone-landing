@@ -27,7 +27,13 @@ try:
             # Localhost is outside the production analytics allowlist; additionally block any analytics/API egress.
             def route(req):
                 url = req.request.url
-                if '/api/leads' in url or 'mc.yandex.' in url:
+                if urlsplit(url).path == '/lead-config.js':
+                    req.fulfill(status=200, content_type='application/javascript',
+                                body="window.AEROTONE_LEADS={endpoint:'',consentVersion:'2026-11-30',metrikaId:'114786604'};")
+                elif not url.startswith('http://127.0.0.1:'):
+                    blocked.append(url)
+                    req.abort()
+                elif '/api/leads' in url or 'mc.yandex.' in url:
                     blocked.append(url)
                     req.abort()
                 else:

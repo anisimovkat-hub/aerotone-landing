@@ -57,7 +57,10 @@ class ReleaseTests(unittest.TestCase):
             with zipfile.ZipFile(archive) as bundle:
                 self.assertIsNone(bundle.testzip())
                 files = bundle.namelist()
-                self.assertIn('backend/lead_server.py', files)
+                for required in ('backend/lead_server.py', 'backend/sheet_backup.py', 'backend/amo.py',
+                                 'backend/attribution.py', 'backend/offline_sync.py', 'backend/AMO-CLIENT-STEPS.md',
+                                 'nginx-api.conf.example', 'aerotone-offline.service', 'aerotone-offline.timer'):
+                    self.assertIn(required, files)
                 self.assertFalse(any(n.startswith('public/') and (n.endswith('.py') or '.env' in n or '.sqlite' in n or '/.git/' in n) for n in files))
             self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), archive.with_suffix('.zip.sha256').read_text().split()[0])
 

@@ -6,3 +6,9 @@ dist/
 .DS_Store
 .env.*
 !.env.example
+
+# Private integration settings belong only on the receiving server.
+*.token
+*.offline.lock
+amo-fields.json
+crm-statuses.json

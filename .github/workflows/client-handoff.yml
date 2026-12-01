@@ -12,6 +12,7 @@ permissions:
 jobs:
   verify-and-package:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Check receiving adapter
@@ -24,8 +25,13 @@ jobs:
           node --check lead-form.js
           node --check preview.js
           node --check analytics.js
+          node --check attribution.js
       - name: Check analytics consent and confirmed lead tracking
         run: node --test tools/analytics.test.cjs
+      - name: Check temporary sheet intake
+        run: node --test test/lead-sheet-only.test.cjs
+      - name: Check attribution and safe retries
+        run: node tools/test-attribution.cjs
       - name: Build disconnected handoff
         run: python3 tools/build_release.py --site-url https://b2b.aerotone.ru --output dist/client-handoff
       - uses: actions/upload-artifact@v4
