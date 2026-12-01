@@ -224,6 +224,63 @@ class DeliveryTests(unittest.TestCase):
         self.service.deliver.assert_called_once()
 
 
+
+    def test_backup_claim_serializes_select_before_update(self):
+        import threading
+        from contextlib import contextmanager
+        self.service.submit(self.payload)
+        selected, release, other_sink = threading.Event(), threading.Event(), threading.Event()
+        original_connect = self.service.connect
+        errors = []
+
+        class ConnectionProxy:
+            def __init__(self, db):
+                self.db = db
+            def execute(self, sql, *args):
+                result = self.db.execute(sql, *args)
+                if sql.startswith('SELECT backup_state,export_json') and threading.current_thread().name == 'slow':
+                    selected.set()
+                    if not release.wait(5):
+                        raise TimeoutError('Test release missing')
+                return result
+
+        @contextmanager
+        def paused_connect():
+            with original_connect() as db:
+                yield ConnectionProxy(db)
+
+        def sink(data):
+            if threading.current_thread().name == 'fast':
+                other_sink.set()
+                return data['request_id']
+            raise TimeoutError()
+
+        def run():
+            try:
+                self.service.backup(self.service.validate(self.payload))
+            except BaseException as exc:
+                errors.append(exc)
+
+        self.service.connect = paused_connect
+        self.service.backup_sender = sink
+        slow, fast = threading.Thread(target=run, name='slow'), threading.Thread(target=run, name='fast')
+        slow.start()
+        try:
+            self.assertTrue(selected.wait(5))
+            fast.start()
+            self.assertFalse(other_sink.wait(0.1), 'Another claim passed the uncommitted SELECT')
+        finally:
+            release.set()
+            slow.join(5)
+            if fast.ident is not None:
+                fast.join(5)
+            self.service.connect = original_connect
+        self.assertFalse(errors)
+        self.assertFalse(slow.is_alive() or fast.is_alive())
+        with self.service.connect() as db:
+            self.assertEqual(db.execute('SELECT backup_state FROM requests').fetchone()[0], 'confirmed')
+
+
 class ContactValidationTests(unittest.TestCase):
     def test_proxy_address_is_only_trusted_from_explicit_peer(self):
         self.assertEqual(visitor_ip('127.0.0.1', '192.0.2.8', ('127.0.0.1',)), '192.0.2.8')

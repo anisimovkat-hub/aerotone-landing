@@ -210,6 +210,7 @@ class LeadService:
         if self.backup_sender is None:
             return
         with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
             state = db.execute('SELECT backup_state,export_json FROM requests WHERE id=?',
                                (data['request_id'],)).fetchone()
             if state and state[0] == 'confirmed':
