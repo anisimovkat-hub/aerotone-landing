@@ -186,6 +186,44 @@ class DeliveryTests(unittest.TestCase):
         self.service.deliver.assert_called_once()
 
 
+
+    def test_backup_pending_is_atomic_with_crm_receipt_before_sender_starts(self):
+        from crm_admin import health
+        self.service.backup_sender = Mock(return_value=self.payload['request_id'])
+        self.service.backup = Mock(side_effect=SystemExit('simulated shutdown'))
+        with self.assertRaises(SystemExit):
+            self.service.submit(self.payload)
+        self.assertEqual(health(self.service)['backup_states'].get('pending'), 1)
+        with self.service.connect() as db:
+            self.assertEqual(db.execute('SELECT state FROM requests').fetchone()[0], 'created')
+
+    def test_enabling_backup_marks_untracked_created_records_for_operator_recovery(self):
+        from crm_admin import health
+        self.service.submit(self.payload)
+        restarted = LeadService(self.temp.name + '/test.sqlite', 'example.amocrm.ru', 'test',
+                                1, 'https://example.com', 'https://example.com/', 'v1', 123,
+                                status_id=2, field_map={'request_id': 124, 'ym_client_id': 125},
+                                backup_sender=Mock(return_value=self.payload['request_id']))
+        self.assertEqual(health(restarted)['backup_states'].get('pending'), 1)
+        restarted.deliver = Mock(side_effect=AssertionError('Must not repeat CRM POST'))
+        self.assertEqual(restarted.submit(self.payload)[0], 200)
+        self.assertEqual(health(restarted)['backup_states'].get('confirmed'), 1)
+        restarted.deliver.assert_not_called()
+
+
+
+    def test_backup_replay_preserves_original_test_marker_after_live_switch(self):
+        self.service.test_mode = True
+        self.service.backup_sender = Mock(side_effect=TimeoutError())
+        self.assertEqual(self.service.submit(self.payload)[0], 200)
+        self.service.test_mode = False
+        self.service.backup_sender = Mock(return_value=self.payload['request_id'])
+        self.assertEqual(self.service.submit(self.payload)[0], 200)
+        sent = self.service.backup_sender.call_args.args[0]
+        self.assertEqual(sent['crm_status'], 'Тест')
+        self.service.deliver.assert_called_once()
+
+
 class ContactValidationTests(unittest.TestCase):
     def test_proxy_address_is_only_trusted_from_explicit_peer(self):
         self.assertEqual(visitor_ip('127.0.0.1', '192.0.2.8', ('127.0.0.1',)), '192.0.2.8')

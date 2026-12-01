@@ -33,11 +33,16 @@ FIELDS = {
     'consent_version': ('B2B: версия согласия', 'text'),
 }
 
+# Matches the short client checklist; remaining attribution stays in context.
+MINIMAL_FIELDS = ('context', 'request_id', 'ym_client_id', 'ym_counter_id', 'yclid',
+                  'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'form_type')
 
-def provision(client, create=False):
+
+def provision(client, create=False, minimal=False):
     existing = list(client.collection('/api/v4/leads/custom_fields', 'custom_fields'))
     mapping, missing = {}, []
-    for key, (name, kind) in FIELDS.items():
+    selected = {key: FIELDS[key] for key in MINIMAL_FIELDS} if minimal else FIELDS
+    for key, (name, kind) in selected.items():
         matches = [field for field in existing if field.get('name') == name]
         if len(matches) > 1 or matches and matches[0].get('type') != kind:
             raise ValueError('Resolve conflicting existing field: ' + key)
@@ -48,18 +53,19 @@ def provision(client, create=False):
     if create and missing:
         client.request('POST', '/api/v4/leads/custom_fields', missing)
         # Re-read authoritative IDs; request order is never used as a field mapping.
-        return provision(client, create=False)
+        return provision(client, create=False, minimal=minimal)
     return mapping, missing
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--minimal', action='store_true', help='Only the 11 fields in the short client checklist')
     parser.add_argument('--create-missing', action='store_true', help='Writes new fields in the client CRM')
     parser.add_argument('--output', help='Private server JSON mapping; refuse to overwrite an existing file')
     args = parser.parse_args()
     if args.output and Path(args.output).exists():
         raise SystemExit('Output already exists; review it instead of overwriting')
-    mapping, missing = provision(client_from_environment(), args.create_missing)
+    mapping, missing = provision(client_from_environment(), args.create_missing, args.minimal)
     if args.output and not missing:
         fd = os.open(args.output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, 'w') as file:

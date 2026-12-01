@@ -43,8 +43,9 @@ def reconcile(service, request_id):
         row = db.execute('SELECT state FROM requests WHERE id=?', (request_id,)).fetchone()
         if not row or row[0] not in ('pending', 'uncertain'):
             raise ValueError('Request is not awaiting reconciliation')
-        db.execute('UPDATE requests SET state=?,lead_id=?,receipt=? WHERE id=?',
-                   ('created', lead['id'], json.dumps({'lead_id': lead['id'], 'reconciled': True}), request_id))
+        db.execute('UPDATE requests SET state=?,lead_id=?,receipt=?,backup_state=? WHERE id=?',
+                   ('created', lead['id'], json.dumps({'lead_id': lead['id'], 'reconciled': True}),
+                    'pending' if service.backup_sender is not None else 'disabled', request_id))
         # A GET cannot establish whether complex-add merged an existing deal.
         # Confirm attribution manually rather than silently reattributing a recovered receipt.
         info = json.loads(db.execute('SELECT export_json FROM requests WHERE id=?', (request_id,)).fetchone()[0] or '{}')

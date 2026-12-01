@@ -90,6 +90,8 @@ class LeadService:
             for name, sql_type in [('lead_id', 'INTEGER'), ('export_json', 'TEXT'), ('backup_state', "TEXT NOT NULL DEFAULT 'disabled'")]:
                 if name not in columns:
                     db.execute('ALTER TABLE requests ADD COLUMN ' + name + ' ' + sql_type)
+            if self.backup_sender is not None:
+                db.execute("UPDATE requests SET backup_state='pending' WHERE state='created' AND backup_state='disabled'")
         os.chmod(database, 0o600)
 
     @contextmanager
@@ -208,14 +210,16 @@ class LeadService:
         if self.backup_sender is None:
             return
         with self.connect() as db:
-            state = db.execute('SELECT backup_state FROM requests WHERE id=?',
+            state = db.execute('SELECT backup_state,export_json FROM requests WHERE id=?',
                                (data['request_id'],)).fetchone()
             if state and state[0] == 'confirmed':
                 return
+            info = json.loads(state[1] or '{}') if state else {}
+            payload = dict(data, crm_status='Тест' if info.get('test') is not False else 'Принято в amoCRM')
             db.execute('UPDATE requests SET backup_state=? WHERE id=?', ('pending', data['request_id']))
         state = 'failed'
         try:
-            if self.backup_sender(data) == data['request_id']:
+            if self.backup_sender(payload) == data['request_id']:
                 state = 'confirmed'
         except Exception:
             pass  # No personal data, upstream responses or secrets in logs.
@@ -282,8 +286,9 @@ class LeadService:
             pass  # Deliberately exclude personal data and tokens from server logs.
         with self.connect() as db:
             lead_id = receipt.get('lead_id') if isinstance(receipt, dict) else None
-            db.execute('UPDATE requests SET state=?, receipt=?, lead_id=? WHERE id=?',
-                       (state, json.dumps(receipt), lead_id, request_id))
+            db.execute('UPDATE requests SET state=?, receipt=?, lead_id=?, backup_state=? WHERE id=?',
+                       (state, json.dumps(receipt), lead_id,
+                        'pending' if state == 'created' and self.backup_sender is not None else 'disabled', request_id))
             if isinstance(receipt, dict) and receipt.get('merged'):
                 export = json.loads(db.execute('SELECT export_json FROM requests WHERE id=?', (request_id,)).fetchone()[0])
                 export['eligible'] = False  # Do not reattribute an existing deal to a new form submission.
@@ -365,11 +370,9 @@ def service_from_environment():
             raise ValueError('Invalid Sheet backup endpoint')
         if len(secret_file(key_file)) < 32:
             raise ValueError('Invalid Sheet backup key')
-        test_mode = os.environ.get('LEAD_TEST_MODE', 'true').lower() != 'false'
         def backup_sender(data):
-            # Explicit status is required: the sink's default is not a CRM receipt.
-            payload = dict(data, crm_status='Тест' if test_mode else 'Принято в amoCRM')
-            return send_backup(payload, endpoint, secret_file(key_file), timeout=4)
+            # backup() supplies the immutable original test/live classification.
+            return send_backup(data, endpoint, secret_file(key_file), timeout=4)
     return LeadService(os.environ['LEADS_DB'], os.environ['AMO_DOMAIN'], 'file-managed-token',
                           os.environ['AMO_PIPELINE_ID'], os.environ['ALLOWED_ORIGIN'],
                           os.environ['LANDING_URL'], os.environ['CONSENT_VERSION'], fields.pop('context'),
