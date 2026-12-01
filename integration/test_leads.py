@@ -131,6 +131,61 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(fields[130], 'В мессенджере')
 
 
+    def test_backup_only_after_confirmed_crm_and_replay_does_not_repeat_crm(self):
+        self.service.backup_sender = Mock(return_value=self.payload['request_id'])
+        self.assertEqual(self.service.submit(self.payload)[0], 200)
+        self.assertEqual(self.service.submit(self.payload)[0], 200)
+        self.service.deliver.assert_called_once()
+        self.service.backup_sender.assert_called_once()
+        with self.service.connect() as db:
+            self.assertEqual(db.execute('SELECT backup_state FROM requests').fetchone()[0], 'confirmed')
+
+    def test_backup_failure_does_not_hide_confirmed_crm_and_retry_repairs_backup(self):
+        self.service.backup_sender = Mock(side_effect=[TimeoutError(), self.payload['request_id']])
+        self.assertEqual(self.service.submit(self.payload)[1]['status'], 'created')
+        with self.service.connect() as db:
+            self.assertEqual(db.execute('SELECT backup_state FROM requests').fetchone()[0], 'failed')
+        self.assertEqual(self.service.submit(self.payload)[1]['status'], 'created')
+        self.service.deliver.assert_called_once()
+        self.assertEqual(self.service.backup_sender.call_count, 2)
+        with self.service.connect() as db:
+            self.assertEqual(db.execute('SELECT backup_state FROM requests').fetchone()[0], 'confirmed')
+
+    def test_uncertain_crm_never_uses_sheet_to_claim_success(self):
+        self.service.backup_sender = Mock(return_value=self.payload['request_id'])
+        self.service.deliver.side_effect = TimeoutError()
+        self.assertEqual(self.service.submit(self.payload)[0], 503)
+        self.assertEqual(self.service.submit(self.payload)[0], 202)
+        self.service.backup_sender.assert_not_called()
+
+    def test_mismatched_backup_receipt_is_visible_to_health(self):
+        from crm_admin import health
+        self.service.backup_sender = Mock(return_value='other')
+        self.assertEqual(self.service.submit(self.payload)[0], 200)
+        self.assertEqual(health(self.service)['backup_states'].get('failed'), 1)
+
+    def test_concurrent_backup_failure_does_not_erase_confirmation(self):
+        import threading
+        import time
+        barrier = threading.Barrier(2)
+        calls = []
+        def sink(data):
+            calls.append(data['request_id'])
+            barrier.wait(timeout=5)
+            if threading.current_thread().name.endswith('_0'):
+                time.sleep(0.05)
+                raise TimeoutError()
+            return data['request_id']
+        self.service.submit(self.payload)
+        self.service.backup_sender = sink
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(self.service.submit, [self.payload, self.payload]))
+        self.assertTrue(all(code == 200 for code, _ in results))
+        with self.service.connect() as db:
+            self.assertEqual(db.execute('SELECT backup_state FROM requests').fetchone()[0], 'confirmed')
+        self.service.deliver.assert_called_once()
+
+
 class ContactValidationTests(unittest.TestCase):
     def test_proxy_address_is_only_trusted_from_explicit_peer(self):
         self.assertEqual(visitor_ip('127.0.0.1', '192.0.2.8', ('127.0.0.1',)), '192.0.2.8')

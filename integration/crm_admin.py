@@ -58,10 +58,11 @@ def health(service):
         states = dict(db.execute('SELECT state,count(*) FROM requests GROUP BY state'))
         stale = db.execute('SELECT count(*) FROM requests WHERE state IN (?,?) AND created<?',
                            ('pending', 'uncertain', int(time.time()) - 300)).fetchone()[0]
+        backup = dict(db.execute('SELECT backup_state,count(*) FROM requests GROUP BY backup_state'))
         offline = {}
         if db.execute("SELECT 1 FROM sqlite_master WHERE name='conversions'").fetchone():
             offline = dict(db.execute('SELECT state,count(*) FROM conversions GROUP BY state'))
-    return {'request_states': states, 'stale_unconfirmed': stale, 'offline_states': offline}
+    return {'request_states': states, 'stale_unconfirmed': stale, 'offline_states': offline, 'backup_states': backup}
 
 
 def suppress(service, request_id):
@@ -97,6 +98,7 @@ def main():
         result = suppress(service, args.suppress_request)
     print(json.dumps(result))
     if args.health and (result['stale_unconfirmed'] or result['request_states'].get('rejected')
+                       or any(result['backup_states'].get(s) for s in ('pending', 'failed'))
                        or any(result['offline_states'].get(s) for s in ('uncertain', 'rejected', 'needs_review', 'in_flight'))):
         raise SystemExit(1)
 

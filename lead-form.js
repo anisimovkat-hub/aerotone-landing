@@ -103,7 +103,7 @@
             : 'Отправка не подтверждена. Попробуйте ещё раз или свяжитесь с нами по телефону.';
           return;
         }
-        status.textContent = 'Спасибо! Заявка поступила в отдел продаж. Мы свяжемся с вами.';
+        status.textContent = 'Спасибо! Заявка получена. Мы свяжемся с вами.';
         // The analytics callback checks the current enabled/disabled state.
         if (!reported.has(attempt.id) && typeof window.aerotoneLeadConfirmed === 'function') {
           reported.add(attempt.id);

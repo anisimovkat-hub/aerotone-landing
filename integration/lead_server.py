@@ -17,6 +17,8 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from amo import AmoClient, client_from_environment
 from attribution import clean_params, clean_tracking
+from amo import secret_file
+from sheet_backup import send_backup
 
 
 def normalize_email(value):
@@ -52,7 +54,7 @@ def normalize_phone(value):
 
 class LeadService:
     def __init__(self, database, domain, token, pipeline, origin, page, consent, context_field,
-                 *, status_id, field_map, responsible_id=0, counter_id='', test_mode=False, client=None):
+                 *, status_id, field_map, responsible_id=0, counter_id='', test_mode=False, client=None, backup_sender=None):
         if not re.fullmatch(r'[a-z0-9-]+\.amocrm\.ru', domain):
             raise ValueError('AMO_DOMAIN must be the client account host')
         if not token or not pipeline or not origin.startswith('https://'):
@@ -77,6 +79,7 @@ class LeadService:
             raise ValueError('Each attribution field needs its own CRM field')
         self.counter_id, self.test_mode = str(counter_id), test_mode
         self.client = client or AmoClient(domain, lambda: token)
+        self.backup_sender = backup_sender
         Path(database).parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as db:
             db.execute('''CREATE TABLE IF NOT EXISTS requests (
@@ -84,7 +87,7 @@ class LeadService:
                 created INTEGER NOT NULL, consent TEXT NOT NULL, receipt TEXT)''')
             db.execute('CREATE TABLE IF NOT EXISTS limits (key TEXT PRIMARY KEY, bucket INTEGER, count INTEGER)')
             columns = {r[1] for r in db.execute('PRAGMA table_info(requests)')}
-            for name, sql_type in [('lead_id', 'INTEGER'), ('export_json', 'TEXT')]:
+            for name, sql_type in [('lead_id', 'INTEGER'), ('export_json', 'TEXT'), ('backup_state', "TEXT NOT NULL DEFAULT 'disabled'")]:
                 if name not in columns:
                     db.execute('ALTER TABLE requests ADD COLUMN ' + name + ' ' + sql_type)
         os.chmod(database, 0o600)
@@ -195,6 +198,32 @@ class LeadService:
             raise ValueError('Unconfirmed CRM receipt')
         return {'lead_id': receipt['id'], 'merged': receipt.get('merged') is True}
 
+    def backup(self, data):
+        """CRM receipt remains authoritative; a secondary sink cannot undo it.
+
+        Persist status only, never contacts. A retry of the same submission may
+        repair a failed backup without repeating the CRM POST. The Sheet sink
+        deduplicates the same request_id even after an uncertain timeout.
+        """
+        if self.backup_sender is None:
+            return
+        with self.connect() as db:
+            state = db.execute('SELECT backup_state FROM requests WHERE id=?',
+                               (data['request_id'],)).fetchone()
+            if state and state[0] == 'confirmed':
+                return
+            db.execute('UPDATE requests SET backup_state=? WHERE id=?', ('pending', data['request_id']))
+        state = 'failed'
+        try:
+            if self.backup_sender(data) == data['request_id']:
+                state = 'confirmed'
+        except Exception:
+            pass  # No personal data, upstream responses or secrets in logs.
+        with self.connect() as db:
+            # A simultaneous failed retry cannot erase a confirmed receipt.
+            db.execute("UPDATE requests SET backup_state=? WHERE id=? AND backup_state!='confirmed'",
+                       (state, data['request_id']))
+
     def submit(self, raw):
         try:
             data = self.validate(raw)
@@ -209,6 +238,7 @@ class LeadService:
             fingerprint = hashlib.sha256(json.dumps(identity, sort_keys=True, allow_nan=False).encode()).hexdigest()
         except (TypeError, ValueError):
             return 400, {'status': 'invalid'}
+        already_created = False
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             row = db.execute('SELECT fingerprint, state FROM requests WHERE id=?', (request_id,)).fetchone()
@@ -223,11 +253,12 @@ class LeadService:
                     if db.execute("SELECT 1 FROM sqlite_master WHERE name='conversions'").fetchone():
                         db.execute('UPDATE conversions SET state=? WHERE lead_id=? AND state=?', ('suppressed', stored[0], 'ready'))
                 if row[1] == 'created':
-                    return 200, {'status': 'created', 'request_id': request_id}
-                if row[1] != 'rejected':
+                    already_created = True
+                elif row[1] != 'rejected':
                     return 202, {'status': 'pending', 'request_id': request_id}
-                # A definitive 4xx did not create a lead; retry is safe after config/token repair.
-                db.execute('UPDATE requests SET state=? WHERE id=?', ('pending', request_id))
+                else:
+                    # A definitive 4xx did not create a lead; retry after config/token repair.
+                    db.execute('UPDATE requests SET state=? WHERE id=?', ('pending', request_id))
             else:
                 tracking = data['tracking']
                 primary = data['attribution'] or tracking['last_touch'].get('params', {})
@@ -235,6 +266,9 @@ class LeadService:
                 export['yclid'] = primary.get('yclid', '')
                 db.execute('INSERT INTO requests (id,fingerprint,state,created,consent,export_json) VALUES (?,?,?,?,?,?)',
                            (request_id, fingerprint, 'pending', int(time.time()), self.consent, json.dumps(export)))
+        if already_created:
+            self.backup(data)
+            return 200, {'status': 'created', 'request_id': request_id}
         # No automatic resending after an uncertain outcome. A timeout can follow CRM creation.
         state, receipt = 'uncertain', None
         try:
@@ -255,6 +289,7 @@ class LeadService:
                 export['eligible'] = False  # Do not reattribute an existing deal to a new form submission.
                 db.execute('UPDATE requests SET export_json=? WHERE id=?', (json.dumps(export), request_id))
         if state == 'created':
+            self.backup(data)
             return 200, {'status': state, 'request_id': request_id}
         return 503, {'status': 'pending' if state == 'uncertain' else 'unavailable', 'request_id': request_id}
 
@@ -322,13 +357,27 @@ def service_from_environment():
     fields = json.loads(Path(os.environ['AMO_FIELD_MAP_FILE']).read_text())
     fields = {k: v for k, v in fields.items() if v is not None}
     client = client_from_environment()
+    backup_sender = None
+    if os.environ.get('SHEET_BACKUP_ENABLED', 'false').lower() == 'true':
+        endpoint = os.environ['SHEET_WEBAPP_URL']
+        key_file = os.environ['SHEET_INGEST_KEY_FILE']
+        if not re.fullmatch(r'https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec', endpoint):
+            raise ValueError('Invalid Sheet backup endpoint')
+        if len(secret_file(key_file)) < 32:
+            raise ValueError('Invalid Sheet backup key')
+        test_mode = os.environ.get('LEAD_TEST_MODE', 'true').lower() != 'false'
+        def backup_sender(data):
+            # Explicit status is required: the sink's default is not a CRM receipt.
+            payload = dict(data, crm_status='Тест' if test_mode else 'Принято в amoCRM')
+            return send_backup(payload, endpoint, secret_file(key_file), timeout=4)
     return LeadService(os.environ['LEADS_DB'], os.environ['AMO_DOMAIN'], 'file-managed-token',
                           os.environ['AMO_PIPELINE_ID'], os.environ['ALLOWED_ORIGIN'],
                           os.environ['LANDING_URL'], os.environ['CONSENT_VERSION'], fields.pop('context'),
                           status_id=os.environ['AMO_STATUS_ID'], field_map=fields,
                           responsible_id=os.environ['AMO_RESPONSIBLE_USER_ID'],
                           counter_id=os.environ.get('METRIKA_COUNTER_ID', ''),
-                          test_mode=os.environ.get('LEAD_TEST_MODE', 'true').lower() != 'false', client=client)
+                          test_mode=os.environ.get('LEAD_TEST_MODE', 'true').lower() != 'false', client=client,
+                          backup_sender=backup_sender)
 
 
 if __name__ == '__main__':
