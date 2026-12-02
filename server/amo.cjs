@@ -123,7 +123,7 @@ function bodies(data,meta,testMode){
   {field_code:'PHONE',values:[{value:data.phone,enum_code:'WORK'}]},
   {field_code:'EMAIL',values:[{value:data.email,enum_code:'WORK'}]}]};
  const tags=[{name:'aerotone-b2b'},{name:'form-'+data.form_type},...(testMode?[{name:'integration-test'}]:[])];
- const lead=[{name:'Заявка с сайта — '+(data.company||data.name||data.request_id.slice(0,8)),
+ const lead=[{name:'Заявка с сайта '+data.request_id+' — '+(data.company||data.name||'Квиз'),request_id:data.request_id,
   pipeline_id:meta.pipeline_id,status_id:meta.status_id,custom_fields_values:fields,
   ...(meta.responsible?{responsible_user_id:meta.responsible}:{}),_embedded:{contacts:[contact],tags}}];
  const note=[{note_type:'common',params:{text:[
@@ -149,14 +149,14 @@ async function ledger(data,op,extra,env,send){
  return result;
 }
 async function deliver(data,env=process.env,send=fetch){
- if(!env.AMO_ACCESS_TOKEN)throw Error('not_configured');
- const meta=await schema(env,send);
  const owner=crypto.randomUUID();
  const testMode=env.AMO_TEST_MODE!=='false'||data.email.toLowerCase().endsWith('@example.com');
  let receipt=await ledger(data,'crm_reserve',{owner,test_mode:testMode},env,send);
  if(receipt.state==='delivered')return true;
  if(receipt.owner!==owner||!['reserved','lead_created'].includes(receipt.state))return false;
  const originalTest=receipt.test_mode===true;
+ // Preserve the lead in the existing backup before depending on CRM availability.
+ const meta=await schema(env,send);
  const body=bodies(data,meta,originalTest);
  async function mark(state,extra={}){
   receipt=await ledger(data,'crm_mark',{owner,state,...extra},env,send);
@@ -168,7 +168,9 @@ async function deliver(data,env=process.env,send=fetch){
   let r;try{r=await amo('/api/v4/leads/complex',{method:'POST',body:JSON.stringify(body.lead)},env,send);}catch{return false;}
   if(!r.ok){if(r.status===429)await mark('reserved',{retry_after:60000});else if(r.status<500)await mark('failed');return false;}
   let created;try{created=await r.json();}catch{return false;}
-  leadId=created?.[0]?.id||created?._embedded?.leads?.[0]?.id;
+  const item=created?.[0]||created?._embedded?.leads?.[0];
+  if(item?.request_id!==undefined&&item.request_id!==data.request_id)return false;
+  leadId=item?.id;
   if(!Number.isSafeInteger(leadId)||leadId<=0)return false;
   await mark('lead_created',{lead_id:leadId});
  }
@@ -180,4 +182,4 @@ async function deliver(data,env=process.env,send=fetch){
  if(!Number.isSafeInteger(noteId)||noteId<=0)return false;
  await mark('delivered',{lead_id:leadId,note_id:noteId});return true;
 }
-module.exports={prepare,deliver,bodies,customField,QUIZ,resetCache(){cached=null;}};
+module.exports={prepare,deliver,bodies,customField,QUIZ,configuration:async(env=process.env,send=fetch)=>{const m=await schema(env,send);return {account:settings.subdomain,pipeline_id:m.pipeline_id,status_id:m.status_id,mapped_fields:Object.fromEntries(Object.entries(m.fields).map(([key,f])=>[key,{id:f.id,name:f.name,type:f.type}])),responsible_id:m.responsible||null};},resetCache(){cached=null;}};

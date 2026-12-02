@@ -53,6 +53,7 @@ test('main contact fields, existing company and ClientID string; safe default te
  assert.equal(await crm.deliver(crm.prepare(good),env,send),true);
  const lead=state.payloads[0][0];
  assert.equal(lead.pipeline_id,1);assert.equal(lead.status_id,2);
+ assert.ok(lead.name.includes(good.request_id));assert.equal(lead.request_id,good.request_id);
  assert.equal(lead._embedded.contacts[0].name,'Тест');
  assert.deepEqual(lead._embedded.contacts[0].custom_fields_values.map(v=>v.field_code),['PHONE','EMAIL']);
  assert.equal(lead.custom_fields_values.find(f=>f.field_id===11).values[0].value,good.tracking.client_id);
@@ -105,4 +106,16 @@ test('failed/5xx creates are not silently retried',async()=>{
   crm.resetCache();const {state,send}=fake({createStatus:code});const data=crm.prepare(good);
   assert.equal(await crm.deliver(data,env,send),false);assert.equal(await crm.deliver(data,env,send),false);assert.equal(state.creates,1);
  }
+});
+
+test('metadata outage preserves backup reservation; delivered replay needs no live CRM',async()=>{
+ const {state,send}=fake();const data=crm.prepare(good);let metadataCalls=0;
+ const unavailable=async(url,opts)=>{
+  if(url.includes('amocrm.ru')){metadataCalls++;return {ok:false,status:401,json:async()=>({})};}
+  return send(url,opts);
+ };
+ await assert.rejects(()=>crm.deliver(data,env,unavailable));
+ assert.equal(state.started,true);assert.equal(state.creates,0);
+ state.state='delivered';assert.equal(await crm.deliver(data,{...env,AMO_ACCESS_TOKEN:''},unavailable),true);
+ assert.equal(metadataCalls,1);
 });
