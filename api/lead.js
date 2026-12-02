@@ -38,6 +38,13 @@ module.exports = async function lead(req, res) {
   }
 
   try {
+    if (process.env.AMO_ENABLED === 'true') {
+      const crm = require('../server/amo.cjs');
+      const accepted = await crm.deliver(crm.prepare(data));
+      return accepted
+        ? res.status(200).json({ status: 'created', request_id: data.request_id })
+        : res.status(503).json({ status: 'pending' });
+    }
     const response = await fetch(upstream, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
