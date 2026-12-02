@@ -52,7 +52,7 @@ async function read(path,env,send) {
  return r.json();
 }
 async function schema(env,send) {
- const key=sha([env.AMO_ACCESS_TOKEN,env.AMO_RESPONSIBLE_EMAIL||'',env.AMO_FIELD_MAP||'']);
+ const key=sha([env.AMO_ACCESS_TOKEN,env.AMO_RESPONSIBLE_EMAIL||'',env.AMO_RESPONSIBLE_NAME||'',env.AMO_FIELD_MAP||'']);
  if(cached && cached.key===key && cached.until>Date.now()) return cached.value;
  const pipelines=(await read('/api/v4/leads/pipelines',env,send))._embedded?.pipelines || [];
  const candidates=pipelines.filter(p=>p.name===settings.pipeline);
@@ -68,7 +68,7 @@ async function schema(env,send) {
   if(page===20) throw Error('too_many_fields');
  }
  let responsible;
- if(env.AMO_RESPONSIBLE_EMAIL){
+ if(env.AMO_RESPONSIBLE_EMAIL||env.AMO_RESPONSIBLE_NAME){
   const users=[];
   for(let page=1;page<=20;page++){
    const r=await read('/api/v4/users?limit=250&page='+page,env,send);
@@ -76,7 +76,7 @@ async function schema(env,send) {
    if(!r._links?.next) break;
    if(page===20) throw Error('too_many_users');
   }
-  const found=users.filter(u=>label(u.email)===label(env.AMO_RESPONSIBLE_EMAIL) && u.rights?.is_active!==false);
+  const found=users.filter(u=>(env.AMO_RESPONSIBLE_EMAIL?label(u.email)===label(env.AMO_RESPONSIBLE_EMAIL):label(u.name)===label(env.AMO_RESPONSIBLE_NAME)) && u.rights?.is_active!==false);
   if(found.length!==1) throw Error('responsible_not_unique');
   responsible=found[0].id;
  }
@@ -92,6 +92,8 @@ async function schema(env,send) {
    matches=fields.filter(f=>f.id===id);
    if(matches.length!==1)throw Error('field_not_found');
   } else matches=fields.filter(f=>aliases.some(a=>label(a)===label(f.name)||label(a)===label(f.code)));
+  const b2b=matches.filter(f=>label(f.name).startsWith('b2b:'));
+  if(b2b.length===1)matches=b2b;
   if(matches.length===1) mapped[key]=matches[0]; // Ambiguous/missing fields stay in the full note.
  }
  const ids=Object.values(mapped).map(f=>f.id);
@@ -114,6 +116,7 @@ function values(data){
  const v={company:data.company,preferred_contact:preference[data.preferred_contact]||'',form_type:data.form_type==='quiz'?'Квиз':'Основная форма',
   request_id:data.request_id,...data.attribution,client_id:data.tracking.client_id,counter_id:data.tracking.counter_id};
  for(const [n,answer] of Object.entries(data.quiz))v['quiz_'+n]=QUIZ[n][1][answer];
+ v.context=[data.company?'Компания: '+data.company:'',v.preferred_contact?'Удобный способ связи: '+v.preferred_contact:'',...Object.keys(data.quiz).sort().map(n=>QUIZ[n][0]+': '+QUIZ[n][1][data.quiz[n]])].filter(Boolean).join('\n');
  return v;
 }
 function bodies(data,meta,testMode){
