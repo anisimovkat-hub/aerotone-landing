@@ -31,45 +31,58 @@
       "Правила и лимиты"
     ],
     "client_id": [
+      "B2B: ClientID Метрики",
       "ClientID Метрики",
       "ClientID",
       "ym_client_id",
       "_ym_uid"
     ],
     "counter_id": [
+      "B2B: номер счётчика",
       "Счётчик Метрики",
       "ym_counter_id",
       "_ym_counter"
     ],
     "utm_source": [
+      "B2B: utm_source",
       "utm_source",
       "UTM Source"
     ],
     "utm_medium": [
+      "B2B: utm_medium",
       "utm_medium",
       "UTM Medium"
     ],
     "utm_campaign": [
+      "B2B: utm_campaign",
       "utm_campaign",
       "UTM Campaign"
     ],
     "utm_content": [
+      "B2B: utm_content",
       "utm_content",
       "UTM Content"
     ],
     "utm_term": [
+      "B2B: utm_term",
       "utm_term",
       "UTM Term"
     ],
     "yclid": [
+      "B2B: yclid",
       "yclid"
     ],
     "form_type": [
+      "B2B: форма",
       "Форма сайта",
       "Тип формы"
     ],
     "request_id": [
+      "B2B: ID заявки",
       "ID заявки сайта"
+    ],
+    "context": [
+      "B2B: контекст заявки"
     ]
   }
 }
