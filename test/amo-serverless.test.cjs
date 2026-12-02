@@ -36,7 +36,7 @@ function fake(options={}){
    state.creates++;state.payloads.push(JSON.parse(opts.body));
    if(options.timeoutCreate)throw Error('connection lost');
    if(options.createStatus)return response({},options.createStatus);
-   return response([{id:123}]);
+   return response([{id:123,request_id:options.mismatchReceipt?['wrong']:[JSON.parse(opts.body)[0].request_id],merged:false}]);
   }
   if(url.endsWith('/notes')){
    state.notes++;
@@ -118,4 +118,10 @@ test('metadata outage preserves backup reservation; delivered replay needs no li
  assert.equal(state.started,true);assert.equal(state.creates,0);
  state.state='delivered';assert.equal(await crm.deliver(data,{...env,AMO_ACCESS_TOKEN:''},unavailable),true);
  assert.equal(metadataCalls,1);
+});
+
+test('mismatched CRM receipt ID cannot confirm creation or start a note',async()=>{
+ const {state,send}=fake({mismatchReceipt:true});
+ assert.equal(await crm.deliver(crm.prepare(good),env,send),false);
+ assert.equal(state.notes,0);assert.equal(state.state,'creating');
 });

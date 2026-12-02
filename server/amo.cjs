@@ -169,7 +169,8 @@ async function deliver(data,env=process.env,send=fetch){
   if(!r.ok){if(r.status===429)await mark('reserved',{retry_after:60000});else if(r.status<500)await mark('failed');return false;}
   let created;try{created=await r.json();}catch{return false;}
   const item=created?.[0]||created?._embedded?.leads?.[0];
-  if(item?.request_id!==undefined&&item.request_id!==data.request_id)return false;
+  const receiptIds=Array.isArray(item?.request_id)?item.request_id:[item?.request_id];
+  if(receiptIds.length!==1||receiptIds[0]!==data.request_id)return false;
   leadId=item?.id;
   if(!Number.isSafeInteger(leadId)||leadId<=0)return false;
   await mark('lead_created',{lead_id:leadId});
