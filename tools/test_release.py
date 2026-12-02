@@ -58,6 +58,9 @@ class ReleaseTests(unittest.TestCase):
                 self.assertIsNone(bundle.testzip())
                 files = bundle.namelist()
                 self.assertIn('backend/lead_server.py', files)
+                self.assertIn('serverless/server/amo.cjs', files)
+                self.assertIn('serverless/integration/sheets-ledger.gs', files)
+                self.assertNotIn('public/server/amo.cjs', files)
                 self.assertFalse(any(n.startswith('public/') and (n.endswith('.py') or '.env' in n or '.sqlite' in n or '/.git/' in n) for n in files))
             self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), archive.with_suffix('.zip.sha256').read_text().split()[0])
 

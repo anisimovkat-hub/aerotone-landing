@@ -26,6 +26,11 @@ jobs:
           node --check analytics.js
       - name: Check analytics consent and confirmed lead tracking
         run: node --test tools/analytics.test.cjs
+      - name: Verify existing forms CRM adapter and attribution
+        run: |
+          node --check server/amo.cjs
+          node --check attribution.js
+          node --test test/*.test.cjs tools/test-attribution.cjs
       - name: Build disconnected handoff
         run: python3 tools/build_release.py --site-url https://b2b.aerotone.ru --output dist/client-handoff
       - uses: actions/upload-artifact@v4
