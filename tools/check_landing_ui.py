@@ -36,6 +36,14 @@ try:
             page.goto('http://127.0.0.1:' + str(httpd.server_port) + '/', wait_until='networkidle')
             page.evaluate('document.fonts.ready')
             assert page.locator('meta[name="robots"]').get_attribute('content') == 'noindex, nofollow'
+            assert page.get_by_role('link', name='Получить демо', exact=True).count() == 0
+            free_ctas = page.locator('a').filter(has_text='Подключиться бесплатно')
+            assert free_ctas.count() == 4
+            for cta in free_ctas.all():
+                assert cta.get_attribute('href') == '#request'
+                if cta.is_visible():
+                    assert cta.evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
+            page.locator('.top').screenshot(path=str(OUT / ('header-' + str(width) + '.png')))
             assert page.locator('.cookie,[data-analytics-choice],[data-analytics-settings]').count() == 0
             assert page.locator('[data-analytics-toggle]').count() == 1
             for icon in ('favicon.ico', 'favicon-32.png', 'favicon.svg', 'apple-touch-icon.png'):
