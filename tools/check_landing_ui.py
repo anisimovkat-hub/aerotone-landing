@@ -2,6 +2,7 @@
 import functools
 import http.server
 import json
+import re
 from urllib.parse import urlsplit
 import threading
 from pathlib import Path
@@ -52,6 +53,7 @@ try:
             assert page.locator('.extra-icon svg').count() == 4
             assert page.locator('.extra-grid h3').filter(has_text='Визовая поддержка').count() == 1
             page.locator('.extra-grid').screenshot(path=str(OUT / ('cards-' + str(width) + '.png')))
+            assert page.locator('script[src="preview.js?v=20261207-quiz3"]').count() == 1
             assert page.locator('.qstep').count() == 3
             assert page.locator('.qn').all_text_contents() == ['1 из 3', '2 из 3', '3 из 3']
             page.locator('.qstep[data-q="1"] .opts button[data-v="7"]').click()
@@ -117,6 +119,27 @@ try:
             assert not blocked, 'No lead submission or analytics request is permitted in this check'
             report.append({'width': width, 'horizontal_overflow': overflow, 'js_errors': errors, 'quiz_bullets': 6, 'quiz_questions': 3, 'quiz_payload_keys': ['1', '2', '4'], 'quiz_back_and_reset': True, 'optional_contact': True, 'favicons': True, 'contact_format_validation': True, 'consent_required': True, 'resources_ok': True, 'anchors_ok': True})
             page.close()
+            if width == 390:
+                # Simulate cached six-question HTML loading the current script.
+                html = (ROOT / 'index.html').read_text()
+                legacy = (ROOT / 'test/fixtures/quiz-six-steps.html').read_text()
+                legacy_html = re.sub(r'<section\\b[^>]*id="quiz"[\\s\\S]*?</section>', lambda _match: legacy, html, count=1)
+                legacy_page = browser.new_page(viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
+                def legacy_route(req):
+                    if urlsplit(req.request.url).path == '/legacy-quiz.html':
+                        req.fulfill(status=200, content_type='text/html', body=legacy_html)
+                    else:
+                        route(req)
+                legacy_page.route('**/*', legacy_route)
+                legacy_page.goto('http://127.0.0.1:' + str(httpd.server_port) + '/legacy-quiz.html', wait_until='networkidle')
+                assert legacy_page.locator('.qstep').count() == 6
+                for _ in range(6):
+                    legacy_page.locator('.qstep:not([hidden]) .opts button').first.click()
+                assert legacy_page.locator('.qresult').is_visible()
+                legacy_answers = json.loads(legacy_page.locator('#quiz-lead-form').get_attribute('data-quiz'))
+                assert legacy_answers == {'1':'2', '2':'ru', '3':'short', '4':'self', '5':'manual', '6':'none'}, legacy_answers
+                report[-1]['legacy_markup_compatible'] = True
+                legacy_page.close()
         browser.close()
 finally:
     httpd.shutdown()
