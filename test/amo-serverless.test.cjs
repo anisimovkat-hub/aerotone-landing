@@ -125,3 +125,23 @@ test('mismatched CRM receipt ID cannot confirm creation or start a note',async()
  assert.equal(await crm.deliver(crm.prepare(good),env,send),false);
  assert.equal(state.notes,0);assert.equal(state.state,'creating');
 });
+
+test('three-question quiz keeps legacy field meanings and omits removed answers',async()=>{
+ const {state,send}=fake();
+ const quiz={'1':'7','2':'ru','4':'office'};
+ const data=crm.prepare({...good,name:'',company:'',form_type:'quiz',quiz});
+ assert.deepEqual(data.quiz,quiz);
+ assert.equal(await crm.deliver(data,env,send),true);
+ const note=state.note[0].params.text;
+ for(const text of ['4–10','По России','Через офис-менеджера'])assert.ok(note.includes(text));
+ for(const label of ['Длительность командировок','Получение документов','Правила и лимиты'])assert.ok(!note.includes(label));
+});
+test('short quiz validates exact required keys and all allowed combinations',()=>{
+ for(const volume of ['2','7','20','40'])for(const geography of ['ru','cis','world','mix'])for(const process of ['self','office','agency','platform']){
+  const quiz={'1':volume,'2':geography,'4':process};
+  assert.deepEqual(crm.prepare({...good,form_type:'quiz',quiz}).quiz,quiz);
+ }
+ for(const quiz of [{},{'1':'2','2':'ru'},{'1':'2','2':'ru','3':'short'},{'1':'2','2':'ru','4':'office','5':'edo'},{'1':'2','2':'ru','4':'unknown'}]){
+  assert.throws(()=>crm.prepare({...good,form_type:'quiz',quiz}),/incomplete_quiz|invalid_quiz/);
+ }
+});

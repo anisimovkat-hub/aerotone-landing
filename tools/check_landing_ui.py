@@ -27,7 +27,7 @@ try:
             # Localhost is outside the production analytics allowlist; additionally block any analytics/API egress.
             def route(req):
                 url = req.request.url
-                if '/api/leads' in url or 'mc.yandex.' in url:
+                if urlsplit(url).hostname not in ('127.0.0.1', 'localhost') or '/api/leads' in url:
                     blocked.append(url)
                     req.abort()
                 else:
@@ -52,8 +52,18 @@ try:
             assert page.locator('.extra-icon svg').count() == 4
             assert page.locator('.extra-grid h3').filter(has_text='Визовая поддержка').count() == 1
             page.locator('.extra-grid').screenshot(path=str(OUT / ('cards-' + str(width) + '.png')))
-            for _ in range(6):
-                page.locator('.qstep:not([hidden]) .opts button').first.click()
+            assert page.locator('.qstep').count() == 3
+            assert page.locator('.qn').all_text_contents() == ['1 из 3', '2 из 3', '3 из 3']
+            page.locator('.qstep[data-q="1"] .opts button[data-v="7"]').click()
+            page.locator('.qstep[data-q="2"] .opts button[data-v="ru"]').click()
+            page.locator('.qback').click()
+            assert page.locator('.qstep[data-q="2"]').is_visible()
+            page.locator('.qstep[data-q="2"] .opts button[data-v="world"]').click()
+            page.locator('.qstep[data-q="3"] .opts button[data-v="office"]').click()
+            for quiz_form in ('#lead-form', '#quiz-lead-form'):
+                answers = json.loads(page.locator(quiz_form).get_attribute('data-quiz'))
+                assert answers == {'1': '7', '2': 'world', '4': 'office'}, answers
+            assert page.locator('.quiz-progress i').evaluate('(e)=>e.style.width') == '100%'
             result = page.locator('.qresult')
             assert result.is_visible()
             assert result.locator('.qr-points li').count() == 6
@@ -66,6 +76,12 @@ try:
             result.locator('[data-qreset]').click()
             assert page.locator('.qstep[data-q="1"]').is_visible()
             assert not page.locator('#quiz-lead-form').is_visible()
+            for quiz_form in ('#lead-form', '#quiz-lead-form'):
+                assert page.locator(quiz_form).get_attribute('data-quiz') is None
+            for _ in range(3):
+                page.locator('.qstep:not([hidden]) .opts button').first.click()
+            assert page.locator('.qresult').is_visible()
+            assert 'Поддержка 24/7' in page.locator('.qr-points').inner_text()
             form = page.locator('#lead-form')
             assert form.locator('input[name="name"]').get_attribute('placeholder') == 'Как вас зовут?'
             assert form.locator('input[name="preferred_contact"]:checked').count() == 0
@@ -99,7 +115,7 @@ try:
             assert not overflow, 'Horizontal overflow at ' + str(width)
             assert not errors, errors
             assert not blocked, 'No lead submission or analytics request is permitted in this check'
-            report.append({'width': width, 'horizontal_overflow': overflow, 'js_errors': errors, 'quiz_bullets': 6, 'optional_contact': True, 'favicons': True, 'contact_format_validation': True, 'consent_required': True, 'resources_ok': True, 'anchors_ok': True})
+            report.append({'width': width, 'horizontal_overflow': overflow, 'js_errors': errors, 'quiz_bullets': 6, 'quiz_questions': 3, 'quiz_payload_keys': ['1', '2', '4'], 'quiz_back_and_reset': True, 'optional_contact': True, 'favicons': True, 'contact_format_validation': True, 'consent_required': True, 'resources_ok': True, 'anchors_ok': True})
             page.close()
         browser.close()
 finally:

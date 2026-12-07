@@ -17,7 +17,9 @@ function prepare(data) {
  const quiz = data.quiz || {};
  if (!quiz || typeof quiz !== 'object' || Array.isArray(quiz)) throw Error('invalid_quiz');
  for (const key of Object.keys(quiz)) if (!QUIZ[key] || !Object.hasOwn(QUIZ[key][1],quiz[key])) throw Error('invalid_quiz');
- if(data.form_type==='quiz' && Object.keys(quiz).length!==6)throw Error('incomplete_quiz');
+ const shortQuiz = Object.keys(quiz).length === 3 && ['1', '2', '4'].every(key => Object.hasOwn(quiz, key));
+ const legacyQuiz = Object.keys(quiz).length === 6;
+ if(data.form_type==='quiz' && !shortQuiz && !legacyQuiz)throw Error('incomplete_quiz');
  const result = { ...data, quiz:{...quiz}, attribution:{} };
  for (const [key,value] of Object.entries(data.attribution || {})) {
   if (!['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','yclid','campaign_id','ad_id','phrase_id','device_type','region_id'].includes(key)) continue;
