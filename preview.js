@@ -126,7 +126,7 @@ const CONTACTS = {
   box.addEventListener('click', (event) => {
     const button = event.target.closest('.opts button');
     if (button) {
-      const answerKey = steps[current - 1].dataset.answerKey;
+      const answerKey = steps[current - 1].dataset.answerKey || steps[current - 1].dataset.q;
       answers[answerKey] = button.dataset.v;
       if (current < steps.length) show(current + 1); else finish();
     }
