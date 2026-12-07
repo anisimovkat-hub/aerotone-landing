@@ -24,3 +24,16 @@ test('sheet-only response and request ID are preserved through base64 YC input',
  const r=await handler({httpMethod:'POST',headers:{origin:'https://b2b.aerotone.ru','content-type':'application/json'},isBase64Encoded:true,body:Buffer.from(JSON.stringify(d)).toString('base64')});
  assert.equal(r.statusCode,200);assert.equal(JSON.parse(r.body).request_id,id);
 });
+
+test('deployed bundle accepts short quiz and old full quiz, rejects incomplete contracts without network',()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const sandbox={exports:{},require(name){assert.equal(name,'node:crypto');return require(name);},process:{env:{}},fetch(){throw Error('network forbidden')}};
+ const source=fs.readFileSync(require.resolve('../deployment/yandex/handler.js'),'utf8');
+ vm.runInNewContext(source+'\nexports.prepareForTest=crm.prepare;',sandbox);
+ const prepare=sandbox.exports.prepareForTest;
+ const base={form_type:'quiz',email:'qa@example.com',phone:'+79990000001',quiz:{'1':'2','2':'world','4':'office'}};
+ assert.deepEqual({...prepare(base).quiz},base.quiz);
+ assert.throws(()=>prepare({...base,quiz:{'1':'2','2':'world','3':'short'}}),/incomplete_quiz/);
+ const legacy={'1':'2','2':'ru','3':'short','4':'office','5':'edo','6':'auto'};
+ assert.deepEqual({...prepare({...base,quiz:legacy}).quiz},legacy);
+});

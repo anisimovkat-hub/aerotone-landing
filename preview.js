@@ -107,9 +107,9 @@ const CONTACTS = {
     show('done');
     const themes = [
       'Билеты и отели в одном окне',
-      'Онлайн или через менеджера',
-      answers[6] !== 'auto' ? 'Лимиты и согласование' : 'Гибкая тревел-политика',
-      answers[5] !== 'edo' ? 'ЭДО и интеграции по ТЗ' : 'Документы для бухгалтерии',
+      answers[4] === 'self' ? 'Меньше ручного оформления' : 'Онлайн или через менеджера',
+      'Лимиты и согласование',
+      'ЭДО и интеграции по ТЗ',
       answers[2] !== 'ru' ? 'Визы и зарубежные поездки' : 'Поддержка 24/7',
       'Индивидуальные условия',
     ];
@@ -126,7 +126,8 @@ const CONTACTS = {
   box.addEventListener('click', (event) => {
     const button = event.target.closest('.opts button');
     if (button) {
-      answers[current] = button.dataset.v;
+      const answerKey = steps[current - 1].dataset.answerKey;
+      answers[answerKey] = button.dataset.v;
       if (current < steps.length) show(current + 1); else finish();
     }
     if (event.target.closest('.qback')) show(current - 1);
