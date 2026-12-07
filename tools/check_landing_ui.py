@@ -2,7 +2,6 @@
 import functools
 import http.server
 import json
-import re
 from urllib.parse import urlsplit
 import threading
 from pathlib import Path
@@ -123,7 +122,9 @@ try:
                 # Simulate cached six-question HTML loading the current script.
                 html = (ROOT / 'index.html').read_text()
                 legacy = (ROOT / 'test/fixtures/quiz-six-steps.html').read_text()
-                legacy_html = re.sub(r'<section\\b[^>]*id="quiz"[\\s\\S]*?</section>', lambda _match: legacy, html, count=1)
+                quiz_start = html.index('<section class="wrap sect" id="quiz"')
+                quiz_end = html.index('</section>', quiz_start) + len('</section>')
+                legacy_html = html[:quiz_start] + legacy + html[quiz_end:]
                 legacy_page = browser.new_page(viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
                 def legacy_route(req):
                     if urlsplit(req.request.url).path == '/legacy-quiz.html':
