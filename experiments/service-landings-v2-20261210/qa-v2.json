@@ -1,0 +1,194 @@
+{
+  "layouts": [
+    {
+      "kind": "tickets",
+      "width": 320,
+      "overflow": false,
+      "missingImages": [],
+      "h1": 1,
+      "quiz": false,
+      "fields": 4
+    },
+    {
+      "kind": "tickets",
+      "width": 375,
+      "overflow": false,
+      "missingImages": [],
+      "h1": 1,
+      "quiz": false,
+      "fields": 4
+    },
+    {
+      "kind": "tickets",
+      "width": 390,
+      "overflow": false,
+      "missingImages": [],
+      "h1": 1,
+      "quiz": false,
+      "fields": 4
+    },
+    {
+      "kind": "tickets",
+      "width": 768,
+      "overflow": false,
+      "missingImages": [],
+      "h1": 1,
+      "quiz": false,
+      "fields": 4
+    },
+    {
+      "kind": "tickets",
+      "width": 1024,
+      "overflow": false,
+      "missingImages": [],
+      "h1": 1,
+      "quiz": false,
+      "fields": 4
+    },
+    {
+      "kind": "tickets",
+      "width": 1440,
+      "overflow": false,
+      "missingImages": [],
+      "h1": 1,
+      "quiz": false,
+      "fields": 4
+    },
+    {
+      "kind": "hotels",
+      "width": 320,
+      "overflow": false,
+      "missingImages": [],
+      "h1": 1,
+      "quiz": false,
+      "fields": 4
+    },
+    {
+      "kind": "hotels",
+      "width": 375,
+      "overflow": false,
+      "missingImages": [],
+      "h1": 1,
+      "quiz": false,
+      "fields": 4
+    },
+    {
+      "kind": "hotels",
+      "width": 390,
+      "overflow": false,
+      "missingImages": [],
+      "h1": 1,
+      "quiz": false,
+      "fields": 4
+    },
+    {
+      "kind": "hotels",
+      "width": 768,
+      "overflow": false,
+      "missingImages": [],
+      "h1": 1,
+      "quiz": false,
+      "fields": 4
+    },
+    {
+      "kind": "hotels",
+      "width": 1024,
+      "overflow": false,
+      "missingImages": [],
+      "h1": 1,
+      "quiz": false,
+      "fields": 4
+    },
+    {
+      "kind": "hotels",
+      "width": 1440,
+      "overflow": false,
+      "missingImages": [],
+      "h1": 1,
+      "quiz": false,
+      "fields": 4
+    },
+    {
+      "kind": "visas",
+      "width": 320,
+      "overflow": false,
+      "missingImages": [],
+      "h1": 1,
+      "quiz": false,
+      "fields": 4
+    },
+    {
+      "kind": "visas",
+      "width": 375,
+      "overflow": false,
+      "missingImages": [],
+      "h1": 1,
+      "quiz": false,
+      "fields": 4
+    },
+    {
+      "kind": "visas",
+      "width": 390,
+      "overflow": false,
+      "missingImages": [],
+      "h1": 1,
+      "quiz": false,
+      "fields": 4
+    },
+    {
+      "kind": "visas",
+      "width": 768,
+      "overflow": false,
+      "missingImages": [],
+      "h1": 1,
+      "quiz": false,
+      "fields": 4
+    },
+    {
+      "kind": "visas",
+      "width": 1024,
+      "overflow": false,
+      "missingImages": [],
+      "h1": 1,
+      "quiz": false,
+      "fields": 4
+    },
+    {
+      "kind": "visas",
+      "width": 1440,
+      "overflow": false,
+      "missingImages": [],
+      "h1": 1,
+      "quiz": false,
+      "fields": 4
+    }
+  ],
+  "forms": [
+    {
+      "kind": "tickets",
+      "faq": true,
+      "emptyBlocked": true,
+      "invalidPhoneBlocked": true,
+      "validClearlyNotSent": true
+    },
+    {
+      "kind": "hotels",
+      "faq": true,
+      "emptyBlocked": true,
+      "invalidPhoneBlocked": true,
+      "validClearlyNotSent": true
+    },
+    {
+      "kind": "visas",
+      "faq": true,
+      "emptyBlocked": true,
+      "invalidPhoneBlocked": true,
+      "validClearlyNotSent": true
+    }
+  ],
+  "errors": [],
+  "external": [],
+  "version": "v2-20261210-after-critic",
+  "overviewLinks": 3,
+  "passed": true
+}
