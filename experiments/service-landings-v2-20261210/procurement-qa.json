@@ -1,0 +1,206 @@
+{
+  "layouts": [
+    {
+      "service": "tickets",
+      "width": 320,
+      "overflow": false,
+      "active": true,
+      "h1": "Билеты для служебных командировок\nс оплатой по счёту",
+      "fields": 4
+    },
+    {
+      "service": "tickets",
+      "width": 390,
+      "overflow": false,
+      "active": true,
+      "h1": "Билеты для служебных командировок\nс оплатой по счёту",
+      "fields": 4
+    },
+    {
+      "service": "tickets",
+      "width": 768,
+      "overflow": false,
+      "active": true,
+      "h1": "Билеты для служебных командировок\nс оплатой по счёту",
+      "fields": 4
+    },
+    {
+      "service": "tickets",
+      "width": 1440,
+      "overflow": false,
+      "active": true,
+      "h1": "Билеты для служебных командировок\nс оплатой по счёту",
+      "fields": 4
+    },
+    {
+      "service": "hotels",
+      "width": 320,
+      "overflow": false,
+      "active": true,
+      "h1": "Бронирование проживания сотрудников\nв России и за рубежом",
+      "fields": 4
+    },
+    {
+      "service": "hotels",
+      "width": 390,
+      "overflow": false,
+      "active": true,
+      "h1": "Бронирование проживания сотрудников\nв России и за рубежом",
+      "fields": 4
+    },
+    {
+      "service": "hotels",
+      "width": 768,
+      "overflow": false,
+      "active": true,
+      "h1": "Бронирование проживания сотрудников\nв России и за рубежом",
+      "fields": 4
+    },
+    {
+      "service": "hotels",
+      "width": 1440,
+      "overflow": false,
+      "active": true,
+      "h1": "Бронирование проживания сотрудников\nв России и за рубежом",
+      "fields": 4
+    },
+    {
+      "service": "visas",
+      "width": 320,
+      "overflow": false,
+      "active": true,
+      "h1": "Визовое сопровождение\nделовых поездок сотрудников",
+      "fields": 4
+    },
+    {
+      "service": "visas",
+      "width": 390,
+      "overflow": false,
+      "active": true,
+      "h1": "Визовое сопровождение\nделовых поездок сотрудников",
+      "fields": 4
+    },
+    {
+      "service": "visas",
+      "width": 768,
+      "overflow": false,
+      "active": true,
+      "h1": "Визовое сопровождение\nделовых поездок сотрудников",
+      "fields": 4
+    },
+    {
+      "service": "visas",
+      "width": 1440,
+      "overflow": false,
+      "active": true,
+      "h1": "Визовое сопровождение\nделовых поездок сотрудников",
+      "fields": 4
+    },
+    {
+      "service": "comparison",
+      "width": 320,
+      "overflow": false,
+      "links": 3
+    },
+    {
+      "service": "comparison",
+      "width": 390,
+      "overflow": false,
+      "links": 3
+    },
+    {
+      "service": "comparison",
+      "width": 768,
+      "overflow": false,
+      "links": 3
+    },
+    {
+      "service": "comparison",
+      "width": 1440,
+      "overflow": false,
+      "links": 3
+    }
+  ],
+  "fallbacks": [
+    {
+      "service": "tickets",
+      "value": "unknown",
+      "unchanged": true
+    },
+    {
+      "service": "tickets",
+      "value": "constructor",
+      "unchanged": true
+    },
+    {
+      "service": "tickets",
+      "value": "__proto__",
+      "unchanged": true
+    },
+    {
+      "service": "tickets",
+      "value": "%3Cscript%3E",
+      "unchanged": true
+    },
+    {
+      "service": "hotels",
+      "value": "unknown",
+      "unchanged": true
+    },
+    {
+      "service": "hotels",
+      "value": "constructor",
+      "unchanged": true
+    },
+    {
+      "service": "hotels",
+      "value": "__proto__",
+      "unchanged": true
+    },
+    {
+      "service": "hotels",
+      "value": "%3Cscript%3E",
+      "unchanged": true
+    },
+    {
+      "service": "visas",
+      "value": "unknown",
+      "unchanged": true
+    },
+    {
+      "service": "visas",
+      "value": "constructor",
+      "unchanged": true
+    },
+    {
+      "service": "visas",
+      "value": "__proto__",
+      "unchanged": true
+    },
+    {
+      "service": "visas",
+      "value": "%3Cscript%3E",
+      "unchanged": true
+    }
+  ],
+  "forms": [
+    {
+      "service": "tickets",
+      "emptyBlocked": true,
+      "validNotSent": true
+    },
+    {
+      "service": "hotels",
+      "emptyBlocked": true,
+      "validNotSent": true
+    },
+    {
+      "service": "visas",
+      "emptyBlocked": true,
+      "validNotSent": true
+    }
+  ],
+  "errors": [],
+  "external": [],
+  "passed": true
+}
