@@ -1,0 +1,388 @@
+{
+  "version": "visual-refinement-3",
+  "layouts": [
+    {
+      "kind": "tickets",
+      "width": 320,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Авиабилеты\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "tickets",
+      "width": 360,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Авиабилеты\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "tickets",
+      "width": 375,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Авиабилеты\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "tickets",
+      "width": 390,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Авиабилеты\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "tickets",
+      "width": 430,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Авиабилеты\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "tickets",
+      "width": 768,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Авиабилеты\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "tickets",
+      "width": 1024,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Авиабилеты\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "tickets",
+      "width": 1440,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Авиабилеты\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "hotels",
+      "width": 320,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Бронирование отелей\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "hotels",
+      "width": 360,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Бронирование отелей\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "hotels",
+      "width": 375,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Бронирование отелей\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "hotels",
+      "width": 390,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Бронирование отелей\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "hotels",
+      "width": 430,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Бронирование отелей\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "hotels",
+      "width": 768,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Бронирование отелей\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "hotels",
+      "width": 1024,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Бронирование отелей\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "hotels",
+      "width": 1440,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Бронирование отелей\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "visas",
+      "width": 320,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Деловые визы\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "visas",
+      "width": 360,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Деловые визы\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "visas",
+      "width": 375,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Деловые визы\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "visas",
+      "width": 390,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Деловые визы\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "visas",
+      "width": 430,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Деловые визы\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "visas",
+      "width": 768,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Деловые визы\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "visas",
+      "width": 1024,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Деловые визы\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    },
+    {
+      "kind": "visas",
+      "width": 1440,
+      "overflow": false,
+      "missingImages": [],
+      "fontErrors": 0,
+      "h1": "Деловые визы\nдля юридических лиц",
+      "smallText": [],
+      "faqSpace": true,
+      "fields": 4
+    }
+  ],
+  "tabs": [
+    {
+      "kind": "tickets",
+      "tab": 0,
+      "visible": true,
+      "overflow": false
+    },
+    {
+      "kind": "tickets",
+      "tab": 1,
+      "visible": true,
+      "overflow": false
+    },
+    {
+      "kind": "tickets",
+      "tab": 2,
+      "visible": true,
+      "overflow": false
+    },
+    {
+      "kind": "tickets",
+      "keyboard": true
+    },
+    {
+      "kind": "hotels",
+      "tab": 0,
+      "visible": true,
+      "overflow": false
+    },
+    {
+      "kind": "hotels",
+      "tab": 1,
+      "visible": true,
+      "overflow": false
+    },
+    {
+      "kind": "hotels",
+      "tab": 2,
+      "visible": true,
+      "overflow": false
+    },
+    {
+      "kind": "hotels",
+      "keyboard": true
+    },
+    {
+      "kind": "visas",
+      "tab": 0,
+      "visible": true,
+      "overflow": false
+    },
+    {
+      "kind": "visas",
+      "tab": 1,
+      "visible": true,
+      "overflow": false
+    },
+    {
+      "kind": "visas",
+      "tab": 2,
+      "visible": true,
+      "overflow": false
+    },
+    {
+      "kind": "visas",
+      "keyboard": true
+    }
+  ],
+  "forms": [
+    {
+      "kind": "tickets",
+      "faq": true,
+      "empty": true,
+      "badPhone": true,
+      "noConsent": true,
+      "notSent": true
+    },
+    {
+      "kind": "hotels",
+      "faq": true,
+      "empty": true,
+      "badPhone": true,
+      "noConsent": true,
+      "notSent": true
+    },
+    {
+      "kind": "visas",
+      "faq": true,
+      "empty": true,
+      "badPhone": true,
+      "noConsent": true,
+      "notSent": true
+    }
+  ],
+  "sticky": [
+    {
+      "kind": "tickets",
+      "formHidden": true,
+      "heroHidden": true,
+      "middleVisible": true
+    },
+    {
+      "kind": "hotels",
+      "formHidden": true,
+      "heroHidden": true,
+      "middleVisible": true
+    },
+    {
+      "kind": "visas",
+      "formHidden": true,
+      "heroHidden": true,
+      "middleVisible": true
+    }
+  ],
+  "errors": [],
+  "external": [],
+  "overview": true,
+  "overviewNoOverflow": true,
+  "passed": true
+}
