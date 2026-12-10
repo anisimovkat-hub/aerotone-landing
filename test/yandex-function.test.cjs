@@ -37,3 +37,20 @@ test('deployed bundle accepts short quiz and old full quiz, rejects incomplete c
  const legacy={'1':'2','2':'ru','3':'short','4':'office','5':'edo','6':'auto'};
  assert.deepEqual({...prepare({...base,quiz:legacy}).quiz},legacy);
 });
+test('service pages keep the actual source URL; only the allowlisted paths reach upstream',async()=>{
+ delete process.env.AMO_ENABLED;
+ process.env.SHEET_WEBAPP_URL='https://script.google.com/macros/s/test/exec';process.env.SHEET_INGEST_KEY='test-key';
+ const id='fe0c6d70-91eb-4c2a-8521-bd1745395a87';
+ const d={request_id:id,form_type:'main',consent:true,consent_version:'2026-11-30',email:'qa@example.com',phone:'+79990000001'};
+ let calls=0;
+ global.fetch=async(_url,options)=>{calls++;const sent=JSON.parse(options.body);assert.equal(sent.page,d.page);return {ok:true,json:async()=>({ok:true,request_id:id})}};
+ const send=()=>handler({httpMethod:'POST',headers:{origin:'https://b2b.aerotone.ru','content-type':'application/json'},body:JSON.stringify(d)});
+ for(const path of ['/','/index.html','/авиабилеты/','/отели/','/визы/','/отели/index.html']){
+  for(const encoded of [path,encodeURI(path)]){d.page='https://b2b.aerotone.ru'+encoded;assert.equal((await send()).statusCode,200);}
+ }
+ const before=calls;
+ for(const page of ['https://evil.example/отели/','https://b2b.aerotone.ru/unknown/','https://b2b.aerotone.ru/отели/?email=x','https://b2b.aerotone.ru/отели/#x','https://user@b2b.aerotone.ru/отели/','https://b2b.aerotone.ru/%ZZ/']){
+  d.page=page;assert.equal((await send()).statusCode,400);
+ }
+ assert.equal(calls,before);
+});

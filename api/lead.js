@@ -1,6 +1,17 @@
 'use strict';
 
 const ALLOWED_ORIGIN = 'https://b2b.aerotone.ru';
+const SERVICE_PATHS = ['/', '/index.html', '/авиабилеты/', '/отели/', '/визы/',
+  '/авиабилеты/index.html', '/отели/index.html', '/визы/index.html'];
+function allowedPage(value) {
+  if (typeof value !== 'string') return false;
+  try {
+    const url = new URL(value);
+    return url.origin === ALLOWED_ORIGIN && !url.username && !url.password &&
+      !url.search && !url.hash && SERVICE_PATHS.includes(decodeURIComponent(url.pathname));
+  } catch (_) { return false; }
+}
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]+\.[A-Za-z]{2,63}$/;
 
@@ -26,7 +37,7 @@ module.exports = async function lead(req, res) {
       data.consent !== true || data.website ||
       !EMAIL_RE.test(data.email || '') ||
       typeof data.phone !== 'string' || !/^\+[1-9]\d{7,14}$/.test(data.phone) ||
-      !['https://b2b.aerotone.ru/', 'https://b2b.aerotone.ru/index.html'].includes(data.page) ||
+      !allowedPage(data.page) ||
       typeof data.consent_version !== 'string') {
     return res.status(400).json({ status: 'rejected' });
   }
