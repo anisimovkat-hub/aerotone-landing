@@ -149,6 +149,40 @@ try:
                 assert legacy_answers == {'1':'2', '2':'ru', '3':'short', '4':'self', '5':'manual', '6':'none'}, legacy_answers
                 report[-1]['legacy_markup_compatible'] = True
                 legacy_page.close()
+        # All service forms: responsive density, readability and contact controls.
+        for service in ('авиабилеты', 'отели', 'визы'):
+            for width in (1440, 768, 390, 320):
+                page = browser.new_page(viewport={'width': width, 'height': 900}, reduced_motion='reduce')
+                page.route('**/*', route)
+                page.goto('http://127.0.0.1:' + str(httpd.server_port) + '/' + service + '/', wait_until='networkidle')
+                page.evaluate('document.fonts.ready')
+                form = page.locator('[data-lead-form]')
+                assert form.count() == 1
+                fields = form.locator('.fields input')
+                assert fields.count() == 4
+                boxes = fields.evaluate_all('(es)=>es.map(e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y,h:e.getBoundingClientRect().height,font:parseFloat(getComputedStyle(e).fontSize),required:e.required}))')
+                assert all(48 <= b['h'] <= 52 and b['font'] >= 16 and b['required'] for b in boxes), boxes
+                if width > 600:
+                    assert abs(boxes[0]['y'] - boxes[1]['y']) < 1 and boxes[1]['x'] > boxes[0]['x'], boxes
+                else:
+                    assert boxes[1]['y'] >= boxes[0]['y'] + boxes[0]['h'], boxes
+                section = page.locator('.request-refined')
+                height = section.bounding_box()['height']
+                assert height < (760 if width > 600 else 950), (service, width, height)
+                assert form.locator('[type="submit"]').bounding_box()['height'] >= 48
+                assert not form.locator('[name="consent"]').is_checked()
+                assert form.locator('[name="consent"]').get_attribute('required') is not None
+                assert not form.evaluate('(e)=>e.checkValidity()')
+                if service != 'визы':
+                    options = form.locator('.trip-options span')
+                    assert options.count() == 5
+                    assert all(h >= 44 for h in options.evaluate_all('(es)=>es.map(e=>e.getBoundingClientRect().height)'))
+                    options.last.click()
+                    assert form.locator('[name="monthly_trips"]:checked').get_attribute('value') == '40'
+                assert not page.evaluate('document.documentElement.scrollWidth > innerWidth')
+                section.screenshot(path=str(OUT / ('service-form-' + service + '-' + str(width) + '.png')))
+                report.append({'service': service, 'width': width, 'form_section_height': height, 'fields': boxes, 'compact_form': True, 'no_submission': True})
+                page.close()
         browser.close()
 finally:
     httpd.shutdown()
