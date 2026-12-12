@@ -15,3 +15,16 @@ if(sticky&&'IntersectionObserver'in window){
  new IntersectionObserver(e=>{heroVisible=e[0].isIntersecting;update();},{threshold:0}).observe(document.querySelector('.hero'));
  new IntersectionObserver(e=>{formVisible=e[0].isIntersecting;update();},{threshold:0}).observe(document.querySelector('#request'));
 }
+
+// The optional monthly range uses the existing CRM quiz field and value labels.
+document.querySelectorAll('[data-lead-form="main"]').forEach(form=>{
+ const ranges=[...form.querySelectorAll('[name="monthly_trips"]')];
+ if(!ranges.length)return;
+ const sync=()=>{
+  const value=ranges.find(input=>input.checked)?.value||'';
+  form.dataset.quiz=JSON.stringify(value?{'1':value}:{});
+ };
+ form.addEventListener('change',event=>{if(event.target.name==='monthly_trips')sync();});
+ form.addEventListener('reset',()=>queueMicrotask(sync));
+ sync();
+});
