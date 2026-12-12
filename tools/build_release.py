@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC_FILES = ('index.html', 'privacy.html', 'styles.css', 'preview.js', 'analytics.js', 'attribution.js', 'lead-form.js', 'robots.txt', 'favicon.ico', 'favicon-32.png', 'favicon.svg', 'apple-touch-icon.png')
+PUBLIC_FILES = ('index.html', 'privacy.html', 'styles.css', 'preview.js', 'analytics.js', 'attribution.js', 'lead-form.js', 'landing-intents.js', 'robots.txt', 'favicon.ico', 'favicon-32.png', 'favicon.svg', 'apple-touch-icon.png')
 
 
 def site_origin(value):
