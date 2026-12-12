@@ -72,7 +72,7 @@
       fieldset.disabled = true;
       status.textContent = 'Отправляем заявку…';
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 20000);
+      const timer = setTimeout(() => controller.abort(), 65000);
       try {
         if (!attempt || attempt.snapshot !== snapshot) {
           let context = {};
