@@ -14,3 +14,51 @@
 
 /* Live forms share the proven production receiver. */
 .lead-form fieldset{border:0;padding:0;margin:0;min-width:0}.lead-form fieldset:disabled{opacity:.7}.sr{position:absolute!important;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.analytics-toggle{border:0;background:none;color:inherit;padding:0;font:inherit;cursor:pointer;text-decoration:underline}
+
+/* Contact form: large fields and a compact optional trip selector. */
+.request-refined{display:block;padding:60px 44px;background:#261536;color:#fff}
+.request-refined .request-copy{max-width:700px;margin:auto;text-align:center}
+.request-refined .eyebrow{color:#cebae2}
+.request-refined h2{color:#fff;font-size:clamp(30px,3.5vw,46px);line-height:1.16}
+.request-refined .request-copy>p:not(.eyebrow){color:#e1d6e9;font-size:19px;line-height:1.6;margin-top:20px}
+.request-refined .lead-form{max-width:640px;margin:36px auto 0;padding:0;background:none;box-shadow:none;border-radius:0}
+.request-refined .fields{grid-template-columns:minmax(0,1fr);gap:14px}
+.request-refined .form-field{display:block}
+.request-refined .fields input{height:68px;margin:0;padding:20px 22px;border-radius:16px;border:1px solid #ffffff2b;background:#ffffff16;color:#fff;font:500 18px/1.4 Manrope,Arial,sans-serif}
+.request-refined .fields input::placeholder{color:#e0d6e7;opacity:1}
+.request-refined .fields input:focus{outline:3px solid #aadb89;outline-offset:2px}
+.request-refined .fields input:-webkit-autofill{-webkit-text-fill-color:#17102a}
+.request-refined .trip-choices{margin-top:24px}
+.trip-choices legend{padding:0;margin:0 0 12px;font-size:17px;font-weight:700;text-align:center;width:100%}
+.trip-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.trip-options label{position:relative;cursor:pointer;min-width:0}
+.trip-options span{display:flex;align-items:center;justify-content:center;min-height:45px;border-radius:30px;background:#ffffff16;color:#e0d6e7;font-size:15px;line-height:1.3;padding:10px 8px;text-align:center}
+.trip-options input:checked+span{background:#fff;color:#261536;font-weight:800}
+.trip-options input:focus-visible+span{outline:3px solid #aadb89;outline-offset:3px}
+.request-refined .consent{color:#e1d6e9;font-size:14px;margin:25px 0 20px}
+.request-refined .consent a,.request-refined noscript a{color:#fff;text-decoration:underline}
+.request-refined .consent input{accent-color:#72bf44}
+.request-refined .submit{min-height:64px;border-radius:18px;background:#8244af;color:#fff}
+.request-refined .form-note{color:#d5c8df;font-size:14px;line-height:1.7;text-align:center;margin-top:18px}
+.request-refined .form-status{color:#fff;background:#ffffff15;padding:14px 16px;border-radius:12px}
+.request-refined .form-status:empty{display:none}
+@media(max-width:600px){
+ .request-refined{padding:34px 20px;border-radius:25px}
+ .request-refined .request-copy>p:not(.eyebrow){font-size:16px}
+ .request-refined .lead-form{margin-top:26px}
+ .request-refined .fields{gap:12px}
+ .request-refined .fields input{height:60px;font-size:16px;padding:17px 16px;border-radius:13px}
+ .trip-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .trip-options span{font-size:14px;min-height:44px}
+ .request-refined .trip-choices{margin-top:20px}
+ .request-refined .consent{line-height:1.6}
+ .request-refined .submit{min-height:62px;font-size:15px;padding:14px 16px}
+}
+@media(max-width:360px){
+ .request-refined{padding-inline:16px}
+ .request-refined .submit{font-size:14px;gap:8px}
+}
+
+.theme-green .request-refined .submit{background:var(--green);color:#12270b}
+
+.request-refined .submit{justify-content:center;font-size:16px}.trip-options span{white-space:nowrap}@media(max-width:360px){.request-refined .submit{font-size:15px}}
