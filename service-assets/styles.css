@@ -62,3 +62,46 @@
 .theme-green .request-refined .submit{background:var(--green);color:#12270b}
 
 .request-refined .submit{justify-content:center;font-size:16px}.trip-options span{white-space:nowrap}@media(max-width:360px){.request-refined .submit{font-size:15px}}
+
+/* International coverage: original dotted globe and country examples. */
+.world-card{position:relative;isolation:isolate;overflow:hidden;min-height:570px;padding:48px;border-radius:36px;background:#f0edf7}
+.world-copy{position:relative;z-index:1;max-width:470px}
+.world-copy h2{font-size:clamp(32px,3.5vw,48px);line-height:1.12;max-width:470px}
+.world-copy>p:not(.eyebrow){max-width:430px;margin-top:22px;font-size:18px;line-height:1.65;color:#574764}
+.world-globe{position:absolute;z-index:0;width:700px;max-width:none;height:auto;right:-125px;top:-55px;pointer-events:none}
+.world-countries{position:relative;z-index:1;display:grid;gap:12px;margin-top:70px}
+.country-row{display:flex;gap:12px;align-items:center;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#cdb9df transparent;padding:3px 3px 6px;min-width:0}
+.country-row:focus-visible{outline:2px solid var(--purple);outline-offset:3px;border-radius:12px}
+.country-pill{display:inline-flex;align-items:center;gap:11px;flex:0 0 auto;min-height:49px;padding:12px 19px;background:#fff;border:1px solid #ffffffaa;border-radius:100px;box-shadow:0 6px 16px #3521440b;color:#21162e;font-size:17px;line-height:1.3;font-weight:700;white-space:nowrap}
+.country-pill img{width:24px;height:18px;object-fit:cover;border-radius:3px}
+.world-footer{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:28px;margin-top:24px}
+.world-footer>p{max-width:590px;color:#665571;font-size:14px;line-height:1.65}
+.world-footer .text-link{flex:0 0 auto;font-size:16px;white-space:nowrap}
+@media(max-width:1000px) and (min-width:601px){
+ .world-card{padding:36px}
+ .world-copy{max-width:410px}
+ .world-globe{right:-230px;opacity:.76}
+ .world-footer{align-items:flex-start;flex-direction:column;gap:14px}
+}
+@media(max-width:600px){
+ .world-card{padding:28px 20px;border-radius:27px;min-height:0}
+ .world-copy{max-width:none}
+ .world-copy h2{font-size:32px;max-width:340px;line-height:1.15}
+ .world-copy>p:not(.eyebrow){font-size:16px;margin-top:18px}
+ .world-globe{width:460px;right:-125px;top:155px;opacity:.9}
+ .world-countries{margin-top:164px;gap:9px;margin-inline:-5px}
+ .country-row{gap:9px;padding-inline:5px}
+ .country-pill{font-size:15px;gap:8px;min-height:44px;padding:10px 14px}
+ .world-footer{display:block;margin-top:19px}
+ .world-footer>p{font-size:14px}
+ .world-footer .text-link{display:inline-flex;white-space:normal;margin-top:16px;font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){.country-row{scroll-behavior:auto}}
+
+/* Keep the mobile paragraph clear of the decorative map. */
+@media(max-width:600px){
+ .world-globe{position:relative;display:block;right:auto;top:auto;width:360px;height:280px;object-fit:contain;max-width:none;margin:2px -70px -72px auto;opacity:1}
+ .world-countries{margin-top:0}
+}
+
+@media(min-width:601px) and (max-width:1000px){.world-copy{background:#f0edf7}}
